@@ -170,7 +170,7 @@ const CONFIG = {
 
   // ── כיוונונים / Tuning ──
   candleOffsetMinutes: 20,     // הדלקת נרות = שקיעה פחות X דק'
-  overscanPercent: 0,          // שוליים נגד חיתוך קצוות ב-TV. 0 אם ה-TV מוגדר "Just Scan".
+  overscanPercent: 0,          // 0 = מסך מלא (NUC/מסך ישיר). הגדל רק אם קצוות נחתכים ב-TV.
   autoReloadMinutes: 30,       // טעינת העמוד מחדש לקליטת עריכות. 0 = כבוי.
   reduceCountdownUnder: 120,   // הצג "בעוד X דק'" רק כשנשאר פחות מכך
 
@@ -188,6 +188,8 @@ const CONFIG = {
   //   הערה: טקסט ארוך מהמומלץ יוקטן אוטומטית כדי להיכנס (לא ייחתך), אך ייראה קטן יותר.
   //   שיעורים ממוינים אוטומטית לפי יום ואז שעה — אפשר פשוט להוסיף שורות בסוף.
   timesSheetCsvUrl:         "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1809717429&single=true&output=csv",
+  // טאב "Everyday" (לוח יומי מלא) — זמני היום נקראים ממנו לפי התאריך. ריק = חישוב מקומי.
+  everydaySheetUrl:         "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=2&sheet=Everyday",
   shiurimSheetUrl:          "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1642831187&single=true&output=csv",
   dvarTorahSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=5732209&single=true&output=csv",
   announcementsSheetUrl:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=443688977&single=true&output=csv",
@@ -428,12 +430,32 @@ const CONFIG = {
     return ()=>true;
   }
 
+  // ---- Everyday tab (per-day luach; single source of truth for daily zmanim) ----
+  let EVERYDAY=null;  // Map isoDate -> { normalizedColumnName: value }
+  const normKey = s => String(s||"").replace(/[ ׳״'".″]/g,"").toLowerCase();
+  const cleanTime = v => String(v||"").replace(/[¼½¾\s]/g,"").trim();
+  function dmyToIso(s){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec((s||"").trim()); if(!m) return "";
+    let y=+m[3]; if(y<100)y+=2000; return y+"-"+String(+m[2]).padStart(2,"0")+"-"+String(+m[1]).padStart(2,"0"); }
+  const isoOf = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  function buildEveryday(rows){
+    if(!rows||rows.length<2){ EVERYDAY=null; return; }
+    const hdr=rows[0].map(normKey);
+    const di=hdr.indexOf("date");
+    if(di<0){ EVERYDAY=null; return; }
+    const m=new Map();
+    rows.slice(1).forEach(r=>{ const iso=dmyToIso(r[di]); if(!iso) return;
+      const o={}; hdr.forEach((h,i)=>{ o[h]=r[i]; }); m.set(iso,o); });
+    EVERYDAY=m.size?m:null;
+  }
+  const everydayRow = now => EVERYDAY ? (EVERYDAY.get(isoOf(now))||null) : null;
+
   async function loadAll(){
-    const [t,sh,dv,an,mz]=await Promise.all([
+    const [t,sh,dv,an,mz,ed]=await Promise.all([
       fetchRows(CONFIG.timesSheetCsvUrl), fetchRows(CONFIG.shiurimSheetUrl),
       fetchRows(CONFIG.dvarTorahSheetUrl), fetchRows(CONFIG.announcementsSheetUrl),
-      fetchRows(CONFIG.mazalTovSheetUrl),
+      fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
     ]);
+    buildEveryday(ed);   // per-day luach
     // times
     if(t){ const m=new Map();
       t.slice(1).forEach(r=>{ const k=hebNorm(r[2]); if(!k) return;
@@ -527,7 +549,32 @@ const CONFIG = {
   }
 
   /* ---------- zmanim (Siddur opinions, sea-level) ---------- */
+  function finishZmanim(items){
+    const ov=CONFIG.zmanimOverrides||{};
+    let out=items.filter(it=>ov[it.key]!==false).map(it=>ov[it.key]?{...it,val:ov[it.key]}:it);
+    (CONFIG.extraDayRows||[]).forEach(r=>{ if(r&&r.name) out.push({name:r.name,hint:r.hint,val:r.time}); });
+    return out;
+  }
   function dailyZmanim(now){
+    // single source of truth: today's row from the Everyday tab
+    const er=everydayRow(now);
+    if(er){
+      const g=n=>cleanTime(er[normKey(n)]);
+      return finishZmanim([
+        {key:"alos",name:"עלות השחר",val:g("עלות השחר")},
+        {key:"netz",name:"הנץ החמה",val:g("זריחה")},
+        {key:"shmaMGA",name:'סוף זמן ק"ש',hint:'מג"א',val:g("ק״ש מג״א")},
+        {key:"shmaGRA",name:'סוף זמן ק"ש',hint:'הגר"א',val:g("ק״ש גר״א")},
+        {key:"tfilaGRA",name:"סוף זמן תפילה",hint:'הגר"א',val:g("תפילה גר״א")},
+        {key:"chatzos",name:"חצות היום",val:g("חצות היום")},
+        {key:"minchaGedola",name:"מנחה גדולה",val:g("מנחה גדולה")},
+        {key:"minchaKetana",name:"מנחה קטנה",val:g("מנחה קטנה")},
+        {key:"plag",name:"פלג המנחה",val:g("פלג המנחה")},
+        {key:"shkia",name:"שקיעת החמה",val:g("שקיעה")},
+        {key:"tzais",name:"צאת הכוכבים",val:g("צאת הכוכבים")},
+      ]);
+    }
+    // fallback: compute locally (Siddur opinions) when the sheet is unavailable
     const c=calFor(now);
     const chatz=safe(()=>c.getChatzos());
     const seaSunset=safe(()=>c.getSeaLevelSunset());
@@ -535,7 +582,7 @@ const CONFIG = {
     let halfGra=null; try{halfGra=c.getShaahZmanisGra()/2;}catch(_){}
     const mgOffset=(halfGra!=null)?Math.max(halfGra,30*60000):30*60000;
     const minchaGed=chatz?new Date(chatz.getTime()+mgOffset):null;
-    const items=[
+    return finishZmanim([
       {key:"alos",name:"עלות השחר",val:fmtTime(safe(()=>c.getAlos72()))},
       {key:"netz",name:"הנץ החמה",val:fmtTime(safe(()=>c.getSeaLevelSunrise()))},
       {key:"shmaMGA",name:'סוף זמן ק"ש',hint:'מג"א',val:fmtTime(safe(()=>c.getSofZmanShmaMGA72Minutes()))},
@@ -547,11 +594,7 @@ const CONFIG = {
       {key:"plag",name:"פלג המנחה",val:fmtTime(safe(()=>c.getPlagHamincha()))},
       {key:"shkia",name:"שקיעת החמה",val:fmtTime(seaSunset)},
       {key:"tzais",name:"צאת הכוכבים",val:fmtTime(tzeis23)},
-    ];
-    const ov=CONFIG.zmanimOverrides||{};
-    let out=items.filter(it=>ov[it.key]!==false).map(it=>ov[it.key]?{...it,val:ov[it.key]}:it);
-    (CONFIG.extraDayRows||[]).forEach(r=>{ if(r&&r.name) out.push({name:r.name,hint:r.hint,val:r.time}); });
-    return out;
+    ]);
   }
 
   /* ---------- Shabbat data (sections + candle/motzaei from sheet) ---------- */
