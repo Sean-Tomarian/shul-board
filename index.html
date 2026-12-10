@@ -248,7 +248,7 @@ const CONFIG = {
   ],
 
   // ── עקיפת/הסתרת זמן מחושב ── keys: alos,netz,shmaMGA,shmaGRA,tfilaGRA,chatzos,minchaGedola,minchaKetana,plag,shkia,tzais
-  zmanimOverrides: { shmaGRA:false, tfilaGRA:false, minchaGedola:false, minchaKetana:false, plag:false },
+  zmanimOverrides: {},   // זמני היום נקבעים ע"פ עמודות טאב Everyday (ראה dailyZmanim)
   extraDayRows: [],
 
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
@@ -561,17 +561,15 @@ const CONFIG = {
     if(er){
       const g=n=>cleanTime(er[normKey(n)]);
       return finishZmanim([
-        {key:"alos",name:"עלות השחר",val:g("עלות השחר")},
-        {key:"netz",name:"הנץ החמה",val:g("זריחה")},
-        {key:"shmaMGA",name:'סוף זמן ק"ש',hint:'מג"א',val:g("ק״ש מג״א")},
-        {key:"shmaGRA",name:'סוף זמן ק"ש',hint:'הגר"א',val:g("ק״ש גר״א")},
-        {key:"tfilaGRA",name:"סוף זמן תפילה",hint:'הגר"א',val:g("תפילה גר״א")},
-        {key:"chatzos",name:"חצות היום",val:g("חצות היום")},
-        {key:"minchaGedola",name:"מנחה גדולה",val:g("מנחה גדולה")},
-        {key:"minchaKetana",name:"מנחה קטנה",val:g("מנחה קטנה")},
-        {key:"plag",name:"פלג המנחה",val:g("פלג המנחה")},
-        {key:"shkia",name:"שקיעת החמה",val:g("שקיעה")},
-        {key:"tzais",name:"צאת הכוכבים",val:g("צאת הכוכבים")},
+        {key:"netz",         name:"זריחה",        val:g("זריחה")},
+        {key:"alos",         name:"עלות השחר",    val:g("עלות השחר")},
+        {key:"talit",        name:"טלית ותפילין", val:g("טלית ותפילין")},
+        {key:"shmaMGA",      name:"ק״ש מג״א",  val:g("ק״ש מג״א")},
+        {key:"tfilaMGA",     name:"תפילה מג״א",     val:g("תפילה מג״א")},
+        {key:"chatzos",      name:"חצות היום",    val:g("חצות היום")},
+        {key:"minchaGedola", name:"מנחה גדולה",   val:g("מנחה גדולה")},
+        {key:"shkia",        name:"שקיעה",        val:g("שקיעה")},
+        {key:"tzais",        name:"צאת הכוכבים",  val:g("צאת הכוכבים")},
       ]);
     }
     // fallback: compute locally (Siddur opinions) when the sheet is unavailable
@@ -583,17 +581,15 @@ const CONFIG = {
     const mgOffset=(halfGra!=null)?Math.max(halfGra,30*60000):30*60000;
     const minchaGed=chatz?new Date(chatz.getTime()+mgOffset):null;
     return finishZmanim([
-      {key:"alos",name:"עלות השחר",val:fmtTime(safe(()=>c.getAlos72()))},
-      {key:"netz",name:"הנץ החמה",val:fmtTime(safe(()=>c.getSeaLevelSunrise()))},
-      {key:"shmaMGA",name:'סוף זמן ק"ש',hint:'מג"א',val:fmtTime(safe(()=>c.getSofZmanShmaMGA72Minutes()))},
-      {key:"shmaGRA",name:'סוף זמן ק"ש',hint:'הגר"א',val:fmtTime(safe(()=>c.getSofZmanShmaGRA()))},
-      {key:"tfilaGRA",name:"סוף זמן תפילה",hint:'הגר"א',val:fmtTime(safe(()=>c.getSofZmanTfilaGRA()))},
-      {key:"chatzos",name:"חצות היום",val:fmtTime(chatz)},
-      {key:"minchaGedola",name:"מנחה גדולה",val:fmtTime(minchaGed)},
-      {key:"minchaKetana",name:"מנחה קטנה",val:fmtTime(safe(()=>c.getMinchaKetana()))},
-      {key:"plag",name:"פלג המנחה",val:fmtTime(safe(()=>c.getPlagHamincha()))},
-      {key:"shkia",name:"שקיעת החמה",val:fmtTime(seaSunset)},
-      {key:"tzais",name:"צאת הכוכבים",val:fmtTime(tzeis23)},
+      {key:"netz",         name:"זריחה",        val:fmtTime(safe(()=>c.getSeaLevelSunrise()))},
+      {key:"alos",         name:"עלות השחר",    val:fmtTime(safe(()=>c.getAlos72()))},
+      {key:"talit",        name:"טלית ותפילין", val:fmtTime(safe(()=>c.getMisheyakir11Point5Degrees()))},
+      {key:"shmaMGA",      name:"ק״ש מג״א",  val:fmtTime(safe(()=>c.getSofZmanShmaMGA72Minutes()))},
+      {key:"tfilaMGA",     name:"תפילה מג״א",     val:fmtTime(safe(()=>c.getSofZmanTfilaMGA72Minutes()))},
+      {key:"chatzos",      name:"חצות היום",    val:fmtTime(chatz)},
+      {key:"minchaGedola", name:"מנחה גדולה",   val:fmtTime(minchaGed)},
+      {key:"shkia",        name:"שקיעה",        val:fmtTime(seaSunset)},
+      {key:"tzais",        name:"צאת הכוכבים",  val:fmtTime(tzeis23)},
     ]);
   }
 
