@@ -466,6 +466,15 @@ const CONFIG = {
     EVERYDAY=m.size?m:null;
   }
   const everydayRow = now => EVERYDAY ? (EVERYDAY.get(isoOf(now))||null) : null;
+  // Value of an Everyday column, matching merged gviz headers ("0:15:00 מנחה יום חול") by suffix.
+  function everydayCol(er,name){ if(!er) return ""; const want=normKey(name);
+    let v=er[want]; if(v===undefined){ const k=Object.keys(er).find(x=>x.endsWith(want)); v=k?er[k]:undefined; }
+    const t=cleanTime(v); return (t&&!/^0{1,2}:00/.test(t))?t:""; }
+  // Weekday Mincha — same source as the printable timetable: the Everyday "מנחה יום חול"
+  // column, which holds one value per week on that week's Thursday row.
+  function weekdayMincha(now){ return everydayCol(EVERYDAY?EVERYDAY.get(isoOf(nextDow(now,4))):null,"מנחה יום חול"); }
+  function getTefillot(now){ const m=weekdayMincha(now);
+    return (CONFIG.tefillot||[]).map(t=>(t.name==="מנחה"&&m)?{...t,time:m}:t); }
 
   // ---- Overrides tab (single source for the Shabbat panel: label -> column-B value) ----
   let OVERRIDES=null;  // Map normKey(label) -> value
@@ -709,7 +718,7 @@ const CONFIG = {
 
   function renderToday(now){
     // next prayer
-    const list=CONFIG.tefillot||[];
+    const list=getTefillot(now);
     let np=nextUpcoming(now,list);
     if(!np){ const first=list.find(x=>/^\d{1,2}:\d{2}$/.test(x.time||"")); np=first?{name:first.name,time:first.time,t:null}:null; }
     const cd=np&&np.t?countdownText(np.t,now):"";
@@ -730,7 +739,7 @@ const CONFIG = {
   }
 
   function renderTefillot(now){
-    renderRows($("tefRows"),(CONFIG.tefillot||[]).map(t=>({name:t.name,val:t.time,big:true})));
+    renderRows($("tefRows"),getTefillot(now).map(t=>({name:t.name,val:t.time,big:true})));
     renderRows($("shiurRows"),getShiurim().map(s=>({name:s.name,hint:dayLabel(s.day),val:s.time})));
     const dv=getDvar(now);
     $("tefDvar").innerHTML=dvarHtml(dv);
