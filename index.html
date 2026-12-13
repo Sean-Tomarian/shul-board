@@ -201,57 +201,28 @@ const CONFIG = {
   announcementsSheetUrl:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=443688977&single=true&output=csv",
   mazalTovSheetUrl:         "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=2061949752&single=true&output=csv",
 
-  // ── תפילות חול / Weekday prayers (time "HH:MM" או טקסט חופשי כמו "לאחר מנחה") ──
-  tefillot: [
-    { name: "שחרית",  time: "07:30" },
-    { name: "מנחה",   time: "18:15" },
-    { name: "ערבית",  time: "לאחר מנחה" },
-  ],
+  // ── כל הזמנים והתכנים נטענים מהגיליון בלבד — אין ערכים קבועים בקוד ──
+  // תפילות חול: שחרית ← Overrides "שחרית א׳–ה׳"; מנחה/ערבית ← Overrides "מנחה וערבית א׳–ה׳"
+  //   (או עמודת "מנחה יום חול" בטאב Everyday). ראה getTefillot().
+  tefillot: [],
 
-  // ── שיעורים / Shiurim ──
-  shiurim: [
-    { name: "דף יומי",     time: "19:30", day: "כל יום" },
-    { name: "הלכה יומית",  time: "",      day: "לאחר ערבית" },
-    // { name: "פרשת שבוע", time: "20:00", day: "יום ה׳" },
-  ],
+  // שיעורים ← טאב "שיעורים"
+  shiurim: [],
 
-  // ── לוח שבת (מחולק לפי חלקי היום) / Shabbat schedule by part of day ──
-  // הדלקת נרות / שקיעה / מוצאי ש"ק / ר"ת מתווספים אוטומטית מהגיליון/החישוב.
-  shabbat: {
-    erev:      [ { name: "מנחה וקבלת שבת", time: "18:06" },
-                 { name: "שיעור",          time: "19:15" } ],
-    morning:   [ { name: "שחרית",            time: "08:00" },
-                 { name: "קידוש קהילתי + הקפות", time: "11:00" },
-                 { name: "סעודה קהילתית",    time: "13:00" } ],
-    afternoon: [ { name: "מנחה",           time: "17:30" },
-                 { name: "סעודה שלישית",    time: "18:00" },
-                 { name: "ערבית וצאת שבת",  time: "18:55" },
-                 { name: "הקפות שניות",     time: "21:00" } ],
-  },
+  // לוח שבת ← טאב "Overrides" (מקור יחיד). הדלקת נרות/שקיעה/מוצ"ש/ר"ת מתווספים מהגיליון/החישוב.
+  shabbat: { erev: [], morning: [], afternoon: [] },
 
-  // ── קהילה / Community (placeholders — ערוך חופשי) ──
-  announcements: [
-    "שיעור הלכה לאחר תפילת ערבית",
-    "כל הציבור מוזמן",
-  ],
-  mazalTov: [
-    // "מזל טוב למשפחת כהן לרגל הולדת הנכד",
-  ],
-  dvarTorah: {
-    text: "\"כל מה שאדם צריך לברך ולהודות על כל הטוב אשר נתן לו הקב\"ה\"",
-    source: "",
-  },
-  communityEvents: [
-    // "אסיפת קהילה ביום שני",
-  ],
+  // קהילה ← טאבים "הודעות" / "מזל טוב" / "דבר תורה"
+  announcements: [],
+  mazalTov: [],
+  dvarTorah: null,
+  communityEvents: [],
 
   // ── מזג אוויר (כבוי כברירת מחדל — אין חיבור חיצוני) ──
   weather: { enabled: false, city: "מודיעין", text: "" },
 
-  // ── הודעה מתחלפת בתחתית מסך "היום" ──
-  tickerMessages: [
-    "\"טוב ה' לכל ורחמיו על כל מעשיו\"",
-  ],
+  // ── הודעה מתחלפת בתחתית מסך "היום" (אין טאב ייעודי; ריק = ללא טיקר) ──
+  tickerMessages: [],
 
   // ── עקיפת/הסתרת זמן מחושב ── keys: alos,netz,shmaMGA,shmaGRA,tfilaGRA,chatzos,minchaGedola,minchaKetana,plag,shkia,tzais
   zmanimOverrides: {},   // זמני היום נקבעים ע"פ עמודות טאב Everyday (ראה dailyZmanim)
@@ -473,8 +444,18 @@ const CONFIG = {
   // Weekday Mincha — same source as the printable timetable: the Everyday "מנחה יום חול"
   // column, which holds one value per week on that week's Thursday row.
   function weekdayMincha(now){ return everydayCol(EVERYDAY?EVERYDAY.get(isoOf(nextDow(now,4))):null,"מנחה יום חול"); }
-  function getTefillot(now){ const m=weekdayMincha(now);
-    return (CONFIG.tefillot||[]).map(t=>(t.name==="מנחה"&&m)?{...t,time:m}:t); }
+  // Weekday prayers — all sheet-driven, no hardcoded times:
+  //   שחרית → Overrides "שחרית א׳–ה׳"
+  //   מנחה/ערבית → Overrides "מנחה וערבית א׳–ה׳" if the gabbai set it, else the Everyday weekday-Mincha
+  function getTefillot(now){
+    const mm=ov("מנחה וערבית א׳–ה׳");
+    const mincha=mm||weekdayMincha(now);
+    return [
+      { name:"שחרית", time: ov("שחרית א׳–ה׳") },
+      { name:"מנחה",  time: mincha },
+      { name:"ערבית", time: mincha },
+    ];
+  }
 
   // ---- Overrides tab (single source for the Shabbat panel: label -> column-B value) ----
   let OVERRIDES=null;  // Map normKey(label) -> value
