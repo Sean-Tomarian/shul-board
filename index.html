@@ -236,9 +236,9 @@ const CONFIG = {
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
   // כל פריט: { screen, sec }.  screens: today | tefillot | shabbat | community
   screenRotationConfig: {
-    weekday: [ { screen:"today", sec:22 }, { screen:"chag", sec:26 }, { screen:"tefillot", sec:22 }, { screen:"community", sec:16 } ],
-    friday:  [ { screen:"today", sec:20 }, { screen:"shabbat",  sec:26 }, { screen:"chag", sec:26 }, { screen:"community", sec:16 } ],
-    shabbat: [ { screen:"shabbat", sec:30 }, { screen:"chag", sec:26 }, { screen:"community", sec:16 }, { screen:"today", sec:16 } ],
+    weekday: [ { screen:"prayers", sec:24 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    friday:  [ { screen:"prayers", sec:28 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    shabbat: [ { screen:"prayers", sec:30 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
   },
   fridayFromHour: 12,   // מאיזו שעה ביום ו' עוברים למצב "ערב שבת"
   chagWithinDays: 2,    // מסך החג מופיע כשהחג הקרוב בתוך כך ימים (והחל מהיום)
@@ -271,61 +271,41 @@ const CONFIG = {
     <span class="lead">פרשת השבוע</span>
     <span class="parsha" id="parsha">—</span>
     <span class="parsha-date" id="parshaDate"></span>
+    <span class="tag" id="mevarchin" hidden>שבת מברכין</span>
     <span class="tag" id="specialDay" hidden></span>
     <svg class="orn orn-flip" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H30M30 12q4-7 8-9q-2 5-8 9q6 4 8 9q-4-2-8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
   </div>
 
   <div class="stage">
-    <!-- ===== Screen 1: TODAY / NOW ===== -->
-    <section class="screen" id="screen-today">
+    <!-- ===== Screen 1: PRAYER TIMES (weekday | shabbat) ===== -->
+    <section class="screen" id="screen-prayers">
       <div class="card-row">
-        <div class="card card--gold next-card" id="nextPrayer"></div>
+        <div class="card"><div class="card-head"><span class="card-title">תפילות חול</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v8m0 0c-3 0-5 2-5 5v2h10v-2c0-3-2-5-5-5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+          <div class="rows" id="prayWeekday"></div></div>
+        <div class="card panel--shabbat"><div class="card-head"><span class="card-title">תפילות שבת</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M6 20V9l6-4 6 4v11M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+          <div class="rows" id="prayShabbat"></div></div>
+      </div>
+    </section>
+
+    <!-- ===== Screen 2: DAILY ZMANIM ===== -->
+    <section class="screen" id="screen-zmanim">
+      <div class="card-row">
         <div class="card">
           <div class="card-head"><span class="card-title">זמני היום</span>
             <span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2.5V4.8"/><path d="M12 19.2V21.5"/><path d="M2.5 12H4.8"/><path d="M19.2 12H21.5"/><path d="M5.2 5.2 6.8 6.8"/><path d="M17.2 17.2 18.8 18.8"/><path d="M18.8 5.2 17.2 6.8"/><path d="M6.8 17.2 5.2 18.8"/></g></svg></span></div>
-          <div class="rows" id="todayZmanim"></div>
+          <div class="rows" id="zmanimRows"></div>
         </div>
-        <div class="card card--ivory" id="nextShiurCard">
-          <div class="card-head"><span class="card-title">השיעור הבא</span>
-            <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 5.5C10 4 6.2 4 4 5V19c2.2-1 6-1 8 .5 2-1.5 5.8-1.5 8-.5V5c-2.2-1-6-1-8 .5Zm0 0V19.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
-          <div class="rows" id="nextShiur"></div>
-        </div>
-      </div>
-      <div class="ticker" id="ticker"></div>
-    </section>
-
-    <!-- ===== Screen 2: TEFILLOT & SHIURIM ===== -->
-    <section class="screen" id="screen-tefillot">
-      <div class="card-row">
-        <div class="card" id="tefTefCard">
-          <div class="card-head"><span class="card-title">תפילות היום</span>
-            <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v8m0 0c-3 0-5 2-5 5v2h10v-2c0-3-2-5-5-5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
-          <div class="rows" id="tefRows"></div>
-        </div>
-        <div class="card" id="tefShiurCard">
-          <div class="card-head"><span class="card-title">שיעורים</span>
-            <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 5.5C10 4 6.2 4 4 5V19c2.2-1 6-1 8 .5 2-1.5 5.8-1.5 8-.5V5c-2.2-1-6-1-8 .5Zm0 0V19.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
-          <div class="rows" id="shiurRows"></div>
-        </div>
-        <div class="card card--ivory" id="tefDvarCard">
-          <div class="card-head"><span class="card-title">דבר תורה</span></div>
-          <div class="dvar" id="tefDvar"></div>
-        </div>
-      </div>
-      <div class="card" id="tefAnnounceCard">
-        <div class="card-head"><span class="card-title">הודעות</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 11l14-6v14L4 13Zm0 0v4m4-2v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
-        <ul class="bullets" id="tefAnnounce"></ul>
       </div>
     </section>
 
-    <!-- ===== Screen 3: SHABBAT KODESH ===== -->
-    <section class="screen panel--shabbat" id="screen-shabbat">
-      <div class="card card--gold next-card" id="shabbatNext"></div>
+    <!-- ===== Screen 3: WEEKLY SHIURIM ===== -->
+    <section class="screen" id="screen-shiurim">
       <div class="card-row">
-        <div class="card"><div class="card-head"><span class="card-title" id="secErevTitle">ערב שבת</span></div><div class="rows" id="shErev"></div></div>
-        <div class="card"><div class="card-head"><span class="card-title">שבת בבוקר</span></div><div class="rows" id="shMorning"></div></div>
-        <div class="card"><div class="card-head"><span class="card-title">שבת אחר הצהריים</span></div><div class="rows" id="shAfternoon"></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">שיעורי השבוע</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 5.5C10 4 6.2 4 4 5V19c2.2-1 6-1 8 .5 2-1.5 5.8-1.5 8-.5V5c-2.2-1-6-1-8 .5Zm0 0V19.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
+          <div class="rows" id="shiurimRows"></div></div>
       </div>
     </section>
 
@@ -642,11 +622,21 @@ const CONFIG = {
         const greg=`${sat.getDate()}.${sat.getMonth()+1}.${sat.getFullYear()}`;
         $("parshaDate").textContent=`${heb} · ${greg}`;
       }catch(e){ $("parshaDate").textContent=""; }
+      $("mevarchin").hidden = !isShabbatMevarchin(sat);
       let special=""; try{ if(typeof (jewishCalFor(now)).isRoshChodesh==="function"&&jewishCalFor(now).isRoshChodesh()) special="ראש חודש";
         const yt=hdf.formatYomTov?hdf.formatYomTov(jewishCalFor(now)):""; if(yt) special=yt; }catch(e){}
       const el=$("specialDay"); if(special){el.textContent=special;el.hidden=false;} else el.hidden=true;
     }catch(e){ $("hebrewDate").textContent="—"; }
   }
+  // Shabbat Mevarchin: a Rosh Chodesh falls in the 6 days after the coming Shabbat
+  // (excluding the Shabbat before Rosh Hashana — 1 Tishrei is not blessed).
+  function isShabbatMevarchin(sat){ try{
+      for(let i=1;i<=6;i++){ const d=new Date(sat); d.setDate(sat.getDate()+i);
+        const jc=jewishCalFor(d);
+        if(jc.isRoshChodesh&&jc.isRoshChodesh()){
+          if(jc.getJewishMonth()===7 && jc.getJewishDayOfMonth()===1) return false; // Tishrei / before R"H
+          return true; } }
+    }catch(e){} return false; }
 
   /* ---------- zmanim (Siddur opinions, sea-level) ---------- */
   function finishZmanim(items){
@@ -735,57 +725,28 @@ const CONFIG = {
   function markPast(items,now,active){ if(!active) return items;
     return items.map(it=>{ const t=toToday(now,(it.val||"").trim()); return (t&&t<now)?{...it,past:true}:it; }); }
 
-  function renderToday(now){
-    // next prayer
-    const list=getTefillot(now);
-    let np=nextUpcoming(now,list);
-    if(!np){ const first=list.find(x=>/^\d{1,2}:\d{2}$/.test(x.time||"")); np=first?{name:first.name,time:first.time,t:null}:null; }
-    const cd=np&&np.t?countdownText(np.t,now):"";
-    $("nextPrayer").innerHTML = np
-      ? `<div class="ne-label">התפילה הקרובה</div><div class="ne-name">${np.name}</div><div class="ne-time">${np.time||"—"}</div>${cd?`<div class="ne-count">${cd}</div>`:""}`
-      : `<div class="ne-label">התפילה הקרובה</div><div class="ne-name">—</div>`;
-    renderRows($("todayZmanim"),dailyZmanim(now));
-    // next shiur (day-aware: only shiurim that actually run today/next, never an arbitrary first row)
-    const ns=nextShiur(now);
-    renderRows($("nextShiur"), ns?[{name:ns.name,hint:dayLabel(ns.day),val:ns.time||"",big:true}]:[]);
-    // ticker
-    const tm=CONFIG.tickerMessages||[]; $("ticker").innerHTML=tm.length?tm[Math.floor(Date.now()/15000)%tm.length]:"";
-    // hide empty
-    setHidden("nextShiurCard", getShiurim().length===0);
-    setHidden("ticker", tm.length===0);
-  }
-
-  function renderTefillot(now){
-    renderRows($("tefRows"),getTefillot(now).map(t=>({name:t.name,val:t.time,big:true})));
-    renderShiurimGrouped($("shiurRows"));
-    const dv=getDvar(now);
-    $("tefDvar").innerHTML=dvarHtml(dv);
-    const a=$("tefAnnounce"); a.innerHTML=""; getAnnouncements().forEach(x=>{const li=document.createElement("li");li.textContent=x;a.appendChild(li);});
-    setHidden("tefShiurCard", getShiurim().length===0);
-    setHidden("tefDvarCard", !(dv&&dv.text));
-    setHidden("tefAnnounceCard", getAnnouncements().length===0);
-  }
-
-  function renderShabbatScreen(now){
+  // Screen 1 — prayer times: weekday (חול) beside Shabbat (שבת), both sheet-driven.
+  function renderPrayers(now){
+    // Weekday — Overrides שחרית rows + resolved Mincha; ערבית is "מיד אחרי מנחה".
+    const wd=[]; const push=(n,v)=>{ if(v) wd.push({name:n,val:v}); };
+    push("שחרית א׳–ה׳", ov("שחרית א׳–ה׳"));
+    push("שחרית יום ו׳", ov("שחרית יום ו׳"));
+    const mm=ov("מנחה וערבית א׳–ה׳"); const mincha=mm||weekdayMincha(now);
+    push("מנחה", mincha);
+    wd.push({name:"ערבית",val:"מיד אחרי מנחה"});
+    const activeWeekday=(now.getDay()>=0&&now.getDay()<=4); // Sun–Thu
+    renderRows($("prayWeekday"), markPast(wd,now,activeWeekday));
+    // Shabbat — single list from the Overrides Shabbat rows (הדלקת נרות … מוצאי שבת/ר"ת).
     const d=shabbatData(now);
-    const panel=$("screen-shabbat");
-    panel.classList.toggle("panel--yomtov", !d.isShabbat);
-    panel.classList.toggle("panel--shabbat", d.isShabbat);
-    $("secErevTitle").textContent = d.isShabbat ? "ערב שבת" : (d.name||"החג");
-    const active = (now.getDay()===6);
-    renderRows($("shErev"),markPast(d.erev,now,active));
-    renderRows($("shMorning"),markPast(d.morning,now,active));
-    renderRows($("shAfternoon"),markPast(d.afternoon,now,active));
-    // next event across all shabbat items
-    const all=[...d.erev,...d.morning,...d.afternoon].filter(x=>/^\d{1,2}:\d{2}$/.test((x.val||"").trim()));
-    let ne=null;
-    if(active){ all.forEach(x=>{const t=toToday(now,x.val);if(t&&t>=now&&(!ne||t<ne.t))ne={name:x.name,val:x.val,t};}); }
-    if(!ne) ne=all[0]?{name:all[0].name,val:all[0].val,t:null}:null;
-    const cd=ne&&ne.t?countdownText(ne.t,now):"";
-    $("shabbatNext").innerHTML = ne
-      ? `<div class="ne-label">האירוע הבא</div><div class="ne-name">${ne.name}</div><div class="ne-time">${ne.val}</div>${cd?`<div class="ne-count">${cd}</div>`:""}`
-      : `<div class="ne-label">${d.name||"שבת קודש"}</div>`;
+    const sh=[...d.erev,...d.morning,...d.afternoon];
+    renderRows($("prayShabbat"), markPast(sh,now,now.getDay()===6));
   }
+
+  // Screen 2 — daily zmanim.
+  function renderZmanim(now){ renderRows($("zmanimRows"),dailyZmanim(now)); }
+
+  // Screen 3 — weekly shiurim grouped by day.
+  function renderShiurim(now){ renderShiurimGrouped($("shiurimRows")); }
 
   function renderChagScreen(now){
     const d=chagData(); if(!d) return;
@@ -815,8 +776,8 @@ const CONFIG = {
     setHidden("commDvarCard", !(dv&&dv.text));
   }
 
-  const RENDER={ today:renderToday, tefillot:renderTefillot, shabbat:renderShabbatScreen, chag:renderChagScreen, community:renderCommunity };
-  const SCREEN_EL={ today:"screen-today", tefillot:"screen-tefillot", shabbat:"screen-shabbat", chag:"screen-chag", community:"screen-community" };
+  const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, chag:renderChagScreen, community:renderCommunity };
+  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", chag:"screen-chag", community:"screen-community" };
 
   function showScreen(name){
     const now=new Date();
@@ -834,11 +795,11 @@ const CONFIG = {
     return "weekday";
   }
   function screenHasContent(name){
-    // דבר תורה + הודעות already appear on the Tefillot screen, so Community is only
-    // worth showing when there's a מזל טוב (its one non-duplicated content).
-    if(name==="community"){ return getMazal().length>0; }
+    // Community shows only when there's actual content (הודעות / מזל טוב / דבר תורה).
+    if(name==="community"){ return getAnnouncements().length>0 || getMazal().length>0 || !!(DATA.dvar&&DATA.dvar.length); }
     if(name==="chag"){ return chagImminent(new Date()); }   // only when a Yom Tov / special day is near
-    return true;   // today / tefillot / shabbat always have core data
+    if(name==="shiurim"){ return getShiurim().length>0; }
+    return true;   // prayers / zmanim always have core data
   }
   let rotTimer=null, rotIdx=0, curMode=null;
   function rotate(){
@@ -855,8 +816,7 @@ const CONFIG = {
   function tick(){
     const now=new Date(); renderHeader(now);
     const active=document.querySelector(".screen.active");
-    if(active&&active.id==="screen-today") renderToday(now);
-    else if(active&&active.id==="screen-shabbat") renderShabbatScreen(now);
+    if(active&&active.id==="screen-prayers") renderPrayers(now);
     else if(active&&active.id==="screen-chag") renderChagScreen(now);
     requestAnimationFrame(fitActive);
   }
@@ -866,7 +826,7 @@ const CONFIG = {
   function scheduleMidnight(){ const n=new Date(); const next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,30);
     setTimeout(()=>{ loadAll().then(()=>{ curMode=null; }); scheduleMidnight(); }, next-n); }
 
-  if(!KZ){ $("todayZmanim").innerHTML='<div class="row"><span class="name">שגיאה בטעינת ספריית הזמנים</span></div>'; return; }
+  if(!KZ){ $("zmanimRows").innerHTML='<div class="row"><span class="name">שגיאה בטעינת ספריית הזמנים</span></div>'; return; }
 
   loadAll().then(()=>{
     renderHeader(new Date());
