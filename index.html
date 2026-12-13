@@ -192,6 +192,8 @@ const CONFIG = {
   everydaySheetUrl:         "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=2&sheet=Everyday",
   // טאב "Overrides" (לוח שבת — ערך סופי בעמודה B). מקור יחיד ללוח השבת. ריק = חישוב/ברירת מחדל.
   overridesSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=863959084&single=true&output=csv",
+  // טאב "Chag" (לוח חג/יו"ט — החג הקרוב, ערך סופי בעמודה B). מוצג כשהחג בטווח הקרוב. ריק = ללא מסך חג.
+  chagSheetUrl:             "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=1&sheet=Chag",
   shiurimSheetUrl:          "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1642831187&single=true&output=csv",
   dvarTorahSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=5732209&single=true&output=csv",
   announcementsSheetUrl:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=443688977&single=true&output=csv",
@@ -256,11 +258,12 @@ const CONFIG = {
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
   // כל פריט: { screen, sec }.  screens: today | tefillot | shabbat | community
   screenRotationConfig: {
-    weekday: [ { screen:"today", sec:22 }, { screen:"tefillot", sec:22 }, { screen:"community", sec:16 } ],
-    friday:  [ { screen:"today", sec:20 }, { screen:"shabbat",  sec:26 }, { screen:"community", sec:16 } ],
-    shabbat: [ { screen:"shabbat", sec:30 }, { screen:"community", sec:16 }, { screen:"today", sec:16 } ],
+    weekday: [ { screen:"today", sec:22 }, { screen:"chag", sec:26 }, { screen:"tefillot", sec:22 }, { screen:"community", sec:16 } ],
+    friday:  [ { screen:"today", sec:20 }, { screen:"shabbat",  sec:26 }, { screen:"chag", sec:26 }, { screen:"community", sec:16 } ],
+    shabbat: [ { screen:"shabbat", sec:30 }, { screen:"chag", sec:26 }, { screen:"community", sec:16 }, { screen:"today", sec:16 } ],
   },
   fridayFromHour: 12,   // מאיזו שעה ביום ו' עוברים למצב "ערב שבת"
+  chagWithinDays: 2,    // מסך החג מופיע כשהחג הקרוב בתוך כך ימים (והחל מהיום)
 };
 </script>
 </head>
@@ -344,6 +347,16 @@ const CONFIG = {
         <div class="card"><div class="card-head"><span class="card-title" id="secErevTitle">ערב שבת</span></div><div class="rows" id="shErev"></div></div>
         <div class="card"><div class="card-head"><span class="card-title">שבת בבוקר</span></div><div class="rows" id="shMorning"></div></div>
         <div class="card"><div class="card-head"><span class="card-title">שבת אחר הצהריים</span></div><div class="rows" id="shAfternoon"></div></div>
+      </div>
+    </section>
+
+    <!-- ===== Screen 3b: CHAG / YOM TOV ===== -->
+    <section class="screen panel--yomtov" id="screen-chag">
+      <div class="card card--gold next-card" id="chagNext"></div>
+      <div class="card-row">
+        <div class="card"><div class="card-head"><span class="card-title">ערב חג</span></div><div class="rows" id="chErev"></div></div>
+        <div class="card"><div class="card-head"><span class="card-title" id="chagDayTitle">יום החג</span></div><div class="rows" id="chDay"></div></div>
+        <div class="card card--ivory" id="chagNoteCard"><div class="card-head"><span class="card-title">הערה</span></div><div class="dvar" id="chNote"></div></div>
       </div>
     </section>
 
@@ -463,15 +476,50 @@ const CONFIG = {
   }
   const ov = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
 
+  // ---- Chag tab (next Yom Tov / special day; label -> column-B value) ----
+  let CHAG=null;  // Map normKey(label) -> value
+  function buildChag(rows){
+    if(!rows||!rows.length){ CHAG=null; return; }
+    const m=new Map();
+    rows.forEach(r=>{ const label=(r[0]||"").trim();
+      if(!label || /^—.*—$/.test(label)) return;        // skip section dividers
+      m.set(normKey(label), r[1]!==undefined?r[1]:""); });
+    CHAG=m.size?m:null;
+  }
+  const cg = label => CHAG ? cleanTime(CHAG.get(normKey(label))||"") : "";
+  const cgRaw = label => CHAG ? String(CHAG.get(normKey(label))||"").trim() : "";
+  function chagDateObj(){
+    const s=cgRaw("לאיזו חג"); if(!s) return null;
+    // gviz may give "20/12/2026" (formatted) or an ISO/Date-parseable string
+    const iso=dmyToIso(s); const d=iso?new Date(iso+"T00:00:00"):new Date(s);
+    return isNaN(d) ? null : d;
+  }
+  function chagData(){
+    if(!CHAG) return null;
+    const name=cgRaw("שם החג"); if(!name) return null;
+    const mk=(label,big)=>{ const v=cg(label); return v?{name:label,val:v,big:!!big}:null; };
+    const erev=[mk("הדלקת נרות",true),mk("מנחה ערב חג"),mk("ערבית ליל חג")].filter(Boolean);
+    const day=[mk("שחרית"),mk("מוסף"),mk("מנחה"),mk("ערבית מוצאי חג"),mk("צאת החג",true)].filter(Boolean);
+    return { name, erev, day, note:cgRaw("הערה"), hebDate:cgRaw("תאריך עברי"), date:chagDateObj() };
+  }
+  function chagImminent(now){
+    const d=chagData(); if(!d||!d.date) return false;
+    const a=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const b=new Date(d.date.getFullYear(),d.date.getMonth(),d.date.getDate());
+    const days=Math.round((b-a)/86400000);
+    return days>=0 && days<=(Number(CONFIG.chagWithinDays)||2) && (d.erev.length||d.day.length||d.note);
+  }
+
   async function loadAll(){
-    const [t,sh,dv,an,mz,ed,ovr]=await Promise.all([
+    const [t,sh,dv,an,mz,ed,ovr,chg]=await Promise.all([
       fetchRows(CONFIG.timesSheetCsvUrl), fetchRows(CONFIG.shiurimSheetUrl),
       fetchRows(CONFIG.dvarTorahSheetUrl), fetchRows(CONFIG.announcementsSheetUrl),
       fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
-      fetchRows(CONFIG.overridesSheetUrl),
+      fetchRows(CONFIG.overridesSheetUrl), fetchRows(CONFIG.chagSheetUrl),
     ]);
     buildEveryday(ed);   // per-day luach
     buildOverrides(ovr); // Shabbat panel single source
+    buildChag(chg);      // next Yom Tov / special day
     // times
     if(t){ const m=new Map();
       t.slice(1).forEach(r=>{ const k=hebNorm(r[2]); if(!k) return;
@@ -705,6 +753,24 @@ const CONFIG = {
       : `<div class="ne-label">${d.name||"שבת קודש"}</div>`;
   }
 
+  function renderChagScreen(now){
+    const d=chagData(); if(!d) return;
+    $("chagDayTitle").textContent = d.name || "יום החג";
+    const active = d.date && d.date.getFullYear()===now.getFullYear() && d.date.getMonth()===now.getMonth() && d.date.getDate()===now.getDate();
+    renderRows($("chErev"),markPast(d.erev,now,active));
+    renderRows($("chDay"),markPast(d.day,now,active));
+    $("chNote").textContent = d.note || "";
+    setHidden("chagNoteCard", !d.note);
+    const all=[...d.erev,...d.day].filter(x=>/^\d{1,2}:\d{2}$/.test((x.val||"").trim()));
+    let ne=null;
+    if(active){ all.forEach(x=>{const t=toToday(now,x.val);if(t&&t>=now&&(!ne||t<ne.t))ne={name:x.name,val:x.val,t};}); }
+    if(!ne) ne=all[0]?{name:all[0].name,val:all[0].val,t:null}:null;
+    const cd=ne&&ne.t?countdownText(ne.t,now):"";
+    $("chagNext").innerHTML = ne
+      ? `<div class="ne-label">האירוע הבא</div><div class="ne-name">${ne.name}</div><div class="ne-time">${ne.val}</div>${cd?`<div class="ne-count">${cd}</div>`:""}`
+      : `<div class="ne-label">${d.name||"חג"}</div>${d.hebDate?`<div class="ne-time">${d.hebDate}</div>`:""}`;
+  }
+
   function renderCommunity(now){
     const fill=(id,arr)=>{ const el=$(id); el.innerHTML=""; (arr||[]).forEach(x=>{const li=document.createElement("li");li.textContent=x;el.appendChild(li);}); };
     fill("commAnnounce",getAnnouncements());
@@ -715,8 +781,8 @@ const CONFIG = {
     setHidden("commDvarCard", !(dv&&dv.text));
   }
 
-  const RENDER={ today:renderToday, tefillot:renderTefillot, shabbat:renderShabbatScreen, community:renderCommunity };
-  const SCREEN_EL={ today:"screen-today", tefillot:"screen-tefillot", shabbat:"screen-shabbat", community:"screen-community" };
+  const RENDER={ today:renderToday, tefillot:renderTefillot, shabbat:renderShabbatScreen, chag:renderChagScreen, community:renderCommunity };
+  const SCREEN_EL={ today:"screen-today", tefillot:"screen-tefillot", shabbat:"screen-shabbat", chag:"screen-chag", community:"screen-community" };
 
   function showScreen(name){
     const now=new Date();
@@ -737,6 +803,7 @@ const CONFIG = {
     // דבר תורה + הודעות already appear on the Tefillot screen, so Community is only
     // worth showing when there's a מזל טוב (its one non-duplicated content).
     if(name==="community"){ return getMazal().length>0; }
+    if(name==="chag"){ return chagImminent(new Date()); }   // only when a Yom Tov / special day is near
     return true;   // today / tefillot / shabbat always have core data
   }
   let rotTimer=null, rotIdx=0, curMode=null;
@@ -756,6 +823,7 @@ const CONFIG = {
     const active=document.querySelector(".screen.active");
     if(active&&active.id==="screen-today") renderToday(now);
     else if(active&&active.id==="screen-shabbat") renderShabbatScreen(now);
+    else if(active&&active.id==="screen-chag") renderChagScreen(now);
     requestAnimationFrame(fitActive);
   }
 
