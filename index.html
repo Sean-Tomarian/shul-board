@@ -117,6 +117,11 @@
   .card--ivory .row .val{color:#9a6b18;}
   .row--big .val{font-size:calc(clamp(1.2rem,2vw,2.1rem)*var(--rs));}
   .row.past{opacity:.4;}
+  .shiur-day{font-weight:700;color:var(--gold-bright);letter-spacing:.04em;
+    font-size:calc(clamp(.82rem,1.15vw,1.25rem)*var(--rs));
+    margin:calc(clamp(4px,.9vh,10px)*var(--rs)) 0 calc(clamp(1px,.3vh,4px)*var(--rs));
+    padding-bottom:calc(clamp(1px,.25vh,3px)*var(--rs));border-bottom:1px solid var(--line-gold);}
+  .shiur-day:first-child{margin-top:0;}
 
   /* next-event hero card */
   .next-card{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(4px,1vh,14px);}
@@ -520,7 +525,7 @@ const CONFIG = {
       SHEET=m.size?m:null;
     } else SHEET=null;
     // shiurim: name | time | day  (+ optional פעיל)
-    DATA.shiurim = sh ? sh.slice(1).filter(enabledFilter(sh)).map(r=>({name:(r[0]||"").trim(),time:(r[1]||"").trim(),day:(r[2]||"").trim()})).filter(x=>x.name) : null;
+    DATA.shiurim = sh ? sh.slice(1).filter(enabledFilter(sh)).map(r=>({name:(r[0]||"").trim(),time:(r[1]||"").trim(),day:(r[2]||"").trim(),words:(r[4]||"").trim()})).filter(x=>x.name) : null;
     // dvar torah: text | source  (+ optional פעיל)
     DATA.dvar = dv ? dv.slice(1).filter(enabledFilter(dv)).map(r=>({text:(r[0]||"").trim(),source:(r[1]||"").trim()})).filter(x=>x.text) : null;
     // announcements: text | until  (+ optional פעיל)
@@ -534,6 +539,39 @@ const CONFIG = {
   function shiurTimeOrder(t){ const m=/^(\d{1,2}):(\d{2})$/.exec((t||"").trim()); return m?(+m[1]*60+ +m[2]):9999; }
   const getShiurim = () => (DATA.shiurim || CONFIG.shiurim || []).slice()
     .sort((a,b)=> shiurDayOrder(a.day)-shiurDayOrder(b.day) || shiurTimeOrder(a.time)-shiurTimeOrder(b.time));
+  const DAYLETTERS="אבגדהוז";                               // index = JS getDay() (0=ראשון … 6=שבת)
+  const shiurTimeText = s => (s.time||s.words||"").trim();  // HH:MM, else the "זמן במילים" column
+  // Does a shiur run on a given weekday (0=Sun…6=Sat)? handles letter, range "א–ה", "כל יום".
+  function shiurRunsOn(day,dow){ const c=(day||"").replace(/[׳'"]/g,"").trim();
+    if(/כל\s*יום/.test(c)) return true;
+    if(/^[א-ז]$/.test(c)) return c===DAYLETTERS[dow];
+    const m=/^([א-ז])\s*[-–]\s*([א-ז])$/.exec(c);
+    if(m){ const a=DAYLETTERS.indexOf(m[1]),b=DAYLETTERS.indexOf(m[2]); return dow>=a&&dow<=b; }
+    return false; }
+  // Shiurim grouped for display: a "כל יום" block first, then one block per weekday that has shiurim.
+  function groupedShiurim(){ const list=getShiurim(), daily=[], byDay={};
+    list.forEach(s=>{ const c=(s.day||"").replace(/[׳'"]/g,"").trim();
+      if(/כל\s*יום/.test(c)){ daily.push(s); return; }
+      const m=/^([א-ז])\s*[-–]\s*([א-ז])$/.exec(c);
+      if(/^[א-ז]$/.test(c)){ (byDay[c]=byDay[c]||[]).push(s); }
+      else if(m){ for(let i=DAYLETTERS.indexOf(m[1]);i<=DAYLETTERS.indexOf(m[2]);i++){ const d=DAYLETTERS[i]; (byDay[d]=byDay[d]||[]).push(s); } }
+      else daily.push(s); });
+    return {daily,byDay}; }
+  function renderShiurimGrouped(el){ if(!el) return; el.innerHTML="";
+    const {daily,byDay}=groupedShiurim();
+    const head=txt=>{ const h=document.createElement("div"); h.className="shiur-day"; h.textContent=txt; el.appendChild(h); };
+    const rows=arr=>arr.forEach(s=>{ const r=document.createElement("div"); r.className="row";
+      r.innerHTML=`<span class="name">${s.name}</span><span class="val">${shiurTimeText(s)}</span>`; el.appendChild(r); });
+    if(daily.length){ head("כל יום"); rows(daily); }
+    for(const c of DAYLETTERS){ if(byDay[c]&&byDay[c].length){ head("יום "+DAYNAMES[c]); rows(byDay[c]); } } }
+  // The genuinely next timed shiur: today's upcoming first, else the earliest on the next day that has one.
+  function nextShiur(now){ const list=getShiurim(), timed=s=>/^\d{1,2}:\d{2}$/.test((s.time||"").trim());
+    const ns=nextUpcoming(now,list.filter(s=>timed(s)&&shiurRunsOn(s.day,now.getDay())));
+    if(ns) return ns;
+    for(let i=1;i<=7;i++){ const dow=(now.getDay()+i)%7;
+      const day=list.filter(s=>timed(s)&&shiurRunsOn(s.day,dow)).sort((a,b)=>shiurTimeOrder(a.time)-shiurTimeOrder(b.time));
+      if(day.length) return {name:day[0].name,time:day[0].time,day:day[0].day,t:null}; }
+    return null; }
   const getAnnouncements = () => DATA.announce || CONFIG.announcements || [];
   const getMazal = () => DATA.mazal || CONFIG.mazalTov || [];
   let dvarIdx=-1;
@@ -707,21 +745,19 @@ const CONFIG = {
       ? `<div class="ne-label">התפילה הקרובה</div><div class="ne-name">${np.name}</div><div class="ne-time">${np.time||"—"}</div>${cd?`<div class="ne-count">${cd}</div>`:""}`
       : `<div class="ne-label">התפילה הקרובה</div><div class="ne-name">—</div>`;
     renderRows($("todayZmanim"),dailyZmanim(now));
-    // next shiur
-    const shiurList=getShiurim();
-    const ns=nextUpcoming(now,shiurList.filter(s=>/^\d{1,2}:\d{2}$/.test(s.time||"")));
-    const shiur=ns||shiurList[0];
-    renderRows($("nextShiur"), shiur?[{name:shiur.name,hint:dayLabel(shiur.day),val:shiur.time||"",big:true}]:[]);
+    // next shiur (day-aware: only shiurim that actually run today/next, never an arbitrary first row)
+    const ns=nextShiur(now);
+    renderRows($("nextShiur"), ns?[{name:ns.name,hint:dayLabel(ns.day),val:ns.time||"",big:true}]:[]);
     // ticker
     const tm=CONFIG.tickerMessages||[]; $("ticker").innerHTML=tm.length?tm[Math.floor(Date.now()/15000)%tm.length]:"";
     // hide empty
-    setHidden("nextShiurCard", shiurList.length===0);
+    setHidden("nextShiurCard", getShiurim().length===0);
     setHidden("ticker", tm.length===0);
   }
 
   function renderTefillot(now){
     renderRows($("tefRows"),getTefillot(now).map(t=>({name:t.name,val:t.time,big:true})));
-    renderRows($("shiurRows"),getShiurim().map(s=>({name:s.name,hint:dayLabel(s.day),val:s.time})));
+    renderShiurimGrouped($("shiurRows"));
     const dv=getDvar(now);
     $("tefDvar").innerHTML=dvarHtml(dv);
     const a=$("tefAnnounce"); a.innerHTML=""; getAnnouncements().forEach(x=>{const li=document.createElement("li");li.textContent=x;a.appendChild(li);});
