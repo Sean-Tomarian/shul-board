@@ -69,6 +69,8 @@
   .ribbon .orn-flip{transform:scaleX(-1);}
   .ribbon .lead{color:var(--muted);font-weight:500;font-size:clamp(.78rem,1.1vw,1.2rem);letter-spacing:.12em;}
   .ribbon .parsha{font-family:var(--serif);font-weight:700;color:var(--gold-bright);font-size:clamp(1.1rem,2.3vw,2.3rem);}
+  .ribbon .parsha-date{color:var(--muted);font-weight:500;font-size:clamp(.78rem,1.1vw,1.2rem);direction:rtl;}
+  .ribbon .parsha-date:empty{display:none;}
   .ribbon .tag{font-weight:700;background:rgba(245,239,226,.08);border:1px solid var(--line);padding:.2em .8em;border-radius:999px;font-size:clamp(.82rem,1.2vw,1.3rem);}
   .ribbon .tag[hidden]{display:none;}
 
@@ -292,6 +294,7 @@ const CONFIG = {
     <svg class="orn" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H30M30 12q4-7 8-9q-2 5-8 9q6 4 8 9q-4-2-8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <span class="lead">פרשת השבוע</span>
     <span class="parsha" id="parsha">—</span>
+    <span class="parsha-date" id="parshaDate"></span>
     <span class="tag" id="specialDay" hidden></span>
     <svg class="orn orn-flip" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H30M30 12q4-7 8-9q-2 5-8 9q6 4 8 9q-4-2-8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
   </div>
@@ -604,8 +607,13 @@ const CONFIG = {
     try{ const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
       $("hebrewDate").textContent=hdf.format(jewishCalFor(now));
       const row=nextEventRow(now);
-      const p=(row&&row.name)?row.name:hdf.formatParsha(jewishCalFor(nextDow(now,6)));
+      const sat=nextDow(now,6);
+      const p=(row&&row.name)?row.name:hdf.formatParsha(jewishCalFor(sat));
       $("parsha").textContent=p&&p.length?p:"—";
+      try{ const heb=hdf.format(jewishCalFor(sat));
+        const greg=`${sat.getDate()}.${sat.getMonth()+1}.${sat.getFullYear()}`;
+        $("parshaDate").textContent=`${heb} · ${greg}`;
+      }catch(e){ $("parshaDate").textContent=""; }
       let special=""; try{ if(typeof (jewishCalFor(now)).isRoshChodesh==="function"&&jewishCalFor(now).isRoshChodesh()) special="ראש חודש";
         const yt=hdf.formatYomTov?hdf.formatYomTov(jewishCalFor(now)):""; if(yt) special=yt; }catch(e){}
       const el=$("specialDay"); if(special){el.textContent=special;el.hidden=false;} else el.hidden=true;
