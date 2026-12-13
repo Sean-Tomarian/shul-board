@@ -631,7 +631,7 @@ const CONFIG = {
   // Shabbat Mevarchin: a Rosh Chodesh falls in the 6 days after the coming Shabbat
   // (excluding the Shabbat before Rosh Hashana — 1 Tishrei is not blessed).
   function isShabbatMevarchin(sat){ try{
-      for(let i=1;i<=6;i++){ const d=new Date(sat); d.setDate(sat.getDate()+i);
+      for(let i=1;i<=7;i++){ const d=new Date(sat); d.setDate(sat.getDate()+i);
         const jc=jewishCalFor(d);
         if(jc.isRoshChodesh&&jc.isRoshChodesh()){
           if(jc.getJewishMonth()===7 && jc.getJewishDayOfMonth()===1) return false; // Tishrei / before R"H
