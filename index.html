@@ -190,6 +190,8 @@ const CONFIG = {
   timesSheetCsvUrl:         "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1809717429&single=true&output=csv",
   // טאב "Everyday" (לוח יומי מלא) — זמני היום נקראים ממנו לפי התאריך. ריק = חישוב מקומי.
   everydaySheetUrl:         "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=2&sheet=Everyday",
+  // טאב "Overrides" (לוח שבת — ערך סופי בעמודה B). מקור יחיד ללוח השבת. ריק = חישוב/ברירת מחדל.
+  overridesSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=863959084&single=true&output=csv",
   shiurimSheetUrl:          "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1642831187&single=true&output=csv",
   dvarTorahSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=5732209&single=true&output=csv",
   announcementsSheetUrl:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=443688977&single=true&output=csv",
@@ -433,7 +435,7 @@ const CONFIG = {
   // ---- Everyday tab (per-day luach; single source of truth for daily zmanim) ----
   let EVERYDAY=null;  // Map isoDate -> { normalizedColumnName: value }
   const normKey = s => String(s||"").replace(/[ ׳״'".″]/g,"").toLowerCase();
-  const cleanTime = v => String(v||"").replace(/[¼½¾\s]/g,"").trim();
+  const cleanTime = v => String(v||"").replace(/(\d{1,2}:\d{2}):\d{2}/,"$1").replace(/[¼½¾\s]/g,"").trim();
   function dmyToIso(s){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec((s||"").trim()); if(!m) return "";
     let y=+m[3]; if(y<100)y+=2000; return y+"-"+String(+m[2]).padStart(2,"0")+"-"+String(+m[1]).padStart(2,"0"); }
   const isoOf = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -449,13 +451,27 @@ const CONFIG = {
   }
   const everydayRow = now => EVERYDAY ? (EVERYDAY.get(isoOf(now))||null) : null;
 
+  // ---- Overrides tab (single source for the Shabbat panel: label -> column-B value) ----
+  let OVERRIDES=null;  // Map normKey(label) -> value
+  function buildOverrides(rows){
+    if(!rows||!rows.length){ OVERRIDES=null; return; }
+    const m=new Map();
+    rows.forEach(r=>{ const label=(r[0]||"").trim();
+      if(!label || /^—.*—$/.test(label)) return;        // skip section dividers
+      m.set(normKey(label), r[1]!==undefined?r[1]:""); });
+    OVERRIDES=m.size?m:null;
+  }
+  const ov = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
+
   async function loadAll(){
-    const [t,sh,dv,an,mz,ed]=await Promise.all([
+    const [t,sh,dv,an,mz,ed,ovr]=await Promise.all([
       fetchRows(CONFIG.timesSheetCsvUrl), fetchRows(CONFIG.shiurimSheetUrl),
       fetchRows(CONFIG.dvarTorahSheetUrl), fetchRows(CONFIG.announcementsSheetUrl),
       fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
+      fetchRows(CONFIG.overridesSheetUrl),
     ]);
     buildEveryday(ed);   // per-day luach
+    buildOverrides(ovr); // Shabbat panel single source
     // times
     if(t){ const m=new Map();
       t.slice(1).forEach(r=>{ const k=hebNorm(r[2]); if(!k) return;
@@ -599,6 +615,20 @@ const CONFIG = {
     const isShabbat=ev?ev.isShabbat:true;
     const evDate=ev?ev.date:nextDow(now,6);
     const row=ev?ev.row:null;
+
+    // single source of truth: the Overrides tab (column B). Only non-empty rows show.
+    if(OVERRIDES){
+      const evName=(row&&row.name)?row.name:"";
+      const mk=(label,big)=>{ const v=ov(label); return v?{name:label,val:v,big:!!big}:null; };
+      const erev=[mk("מנחה גדולה ער\"ש"),mk("מנחה וקבלת שבת"),mk("שיר השירים"),mk("הדלקת נרות",true),mk("שקיעה")].filter(Boolean);
+      const morning=[mk("שחרית"),mk("קידוש קהילתי")].filter(Boolean);
+      const afternoon=[mk("שיעור שבת"),mk("מנחה יום שבת"),mk("סעודה שלישית"),mk("מוצאי שבת",true),mk('ר"ת')].filter(Boolean);
+      if(/^(true|כן|yes|1|v|✓)$/i.test(ov('ברכת הלבנה במוצ"ש'))) afternoon.push({name:'ברכת הלבנה במוצ"ש',val:""});
+      const addName=(OVERRIDES.get(normKey("תוספת — שם"))||"").trim();
+      if(addName) afternoon.push({name:addName,val:ov("תוספת — זמן")});
+      return {isShabbat,name:evName,erev,morning,afternoon,candle:ov("הדלקת נרות"),motzaei:ov("מוצאי שבת")};
+    }
+
     const eve=new Date(evDate.getFullYear(),evDate.getMonth(),evDate.getDate()-1);
     const cEve=calFor(eve), cDay=calFor(evDate);
     let candle=safe(()=>cEve.getSunset()); if(candle) candle=new Date(candle.getTime()-CONFIG.candleOffsetMinutes*60000);
