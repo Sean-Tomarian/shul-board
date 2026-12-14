@@ -131,8 +131,9 @@
   /* ===== Shiurim bento screens (חול / שבת) ===== */
   #screen-shiurim-weekday{--acc:var(--gold-bright);--acc-soft:var(--gold-soft);--acc-line:var(--line-gold);}
   #screen-shiurim-shabbat{--acc:var(--shabbat);--acc-soft:var(--shabbat-soft);--acc-line:rgba(138,182,230,.42);}
-  .sh-title-bar{font-family:var(--serif);font-weight:800;color:var(--acc);text-align:center;letter-spacing:.02em;
-    font-size:clamp(1.5rem,2.7vw,3rem);}
+  .sh-title-bar{font-family:var(--serif);font-weight:800;color:var(--acc);letter-spacing:.02em;
+    font-size:clamp(1.5rem,2.7vw,3rem);display:flex;align-items:center;justify-content:center;gap:.4em;}
+  .sh-tb-icon{width:1em;height:1em;flex:none;}
   .sh-wrap{flex:1;min-height:0;overflow:hidden;--shs:1;display:flex;flex-direction:column;
     gap:calc(clamp(12px,1.6vw,22px)*var(--shs));}
   .sh-grid{flex:1;min-height:0;display:grid;align-content:start;align-items:start;
@@ -170,6 +171,8 @@
     background:transparent;border:0;padding:4px 10px;border-radius:8px;}
   #debugNav button:hover{background:rgba(217,164,65,.18);}
   #debugNav #dbgNow{color:var(--muted);font-weight:600;font-size:1rem;min-width:7ch;text-align:center;direction:ltr;}
+  #debugNav #dbgDayPrev,#debugNav #dbgDayNext,#debugNav #dbgToday{font-size:.95rem;font-weight:700;}
+  #debugNav #dbgDate{color:var(--gold-bright);font-weight:700;font-size:.95rem;min-width:12ch;text-align:center;}
   #omerBig{text-align:center;font-weight:800;color:var(--gold-bright);letter-spacing:.02em;
     font-size:calc(clamp(1.8rem,4vw,4.2rem)*var(--rs));}
   .omer-phrase{text-align:center;font-weight:700;color:var(--gold-bright);line-height:1.5;
@@ -341,7 +344,7 @@ const CONFIG = {
           <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v8m0 0c-3 0-5 2-5 5v2h10v-2c0-3-2-5-5-5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
           <div class="rows" id="prayWeekday"></div></div>
         <div class="card panel--shabbat"><div class="card-head"><span class="card-title">תפילות שבת</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M6 20V9l6-4 6 4v11M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div>
           <div class="rows" id="prayShabbat"></div></div>
       </div>
     </section>
@@ -365,7 +368,7 @@ const CONFIG = {
 
     <!-- ===== Screen 3b: SHABBAT SHIURIM ===== -->
     <section class="screen" id="screen-shiurim-shabbat">
-      <div class="sh-title-bar">שיעורי שבת</div>
+      <div class="sh-title-bar"><svg class="sh-tb-icon" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg>שיעורי שבת</div>
       <div class="sh-wrap" id="shShabbatWrap"></div>
     </section>
 
@@ -406,7 +409,8 @@ const CONFIG = {
     <section class="screen panel--yomtov" id="screen-chag">
       <div class="card card--gold next-card" id="chagNext"></div>
       <div class="card-row">
-        <div class="card"><div class="card-head"><span class="card-title">ערב חג</span></div><div class="rows" id="chErev"></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">ערב חג</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div><div class="rows" id="chErev"></div></div>
         <div class="card"><div class="card-head"><span class="card-title" id="chagDayTitle">יום החג</span></div><div class="rows" id="chDay"></div></div>
         <div class="card card--ivory" id="chagNoteCard"><div class="card-head"><span class="card-title">הערה</span></div><div class="dvar" id="chNote"></div></div>
       </div>
@@ -458,6 +462,9 @@ const CONFIG = {
   // ?debug (or ?debug=true) → manual rotation controls
   const DEBUG = (()=>{ try{ const p=new URLSearchParams(location.search); if(!p.has("debug")) return false;
     const v=(p.get("debug")||"").toLowerCase(); return v===""||v==="1"||v==="true"||v==="yes"; }catch(e){ return false; } })();
+  // Simulated clock (debug only): the whole board reads "now" through nowClock(); offset shifts it by whole days.
+  let CLOCK_OFFSET_MS=0;
+  function nowClock(){ return new Date(Date.now()+CLOCK_OFFSET_MS); }
 
   $("shulName").textContent = CONFIG.shulName;
   $("shulSub").textContent  = CONFIG.shulSub;
@@ -503,7 +510,7 @@ const CONFIG = {
   }
   function notExpired(until){ until=(until||"").trim(); if(!until) return true;
     const t=Date.parse(until); if(isNaN(t)) return true;
-    const today=new Date(); today.setHours(0,0,0,0); return t>=today.getTime(); }
+    const today=nowClock(); today.setHours(0,0,0,0); return t>=today.getTime(); }
   // row-visibility from the header: a "Disabled" column hides checked rows;
   // a "פעיל/enabled" column hides rows explicitly turned off. Detected by header name.
   function enabledFilter(rows){
@@ -665,13 +672,13 @@ const CONFIG = {
       + (isToday?`<span class="sh-badge">היום</span>`:"") + `</div>`
       + items.map(shiurRow).join("") + `</div>`; }
   function renderShiurimWeekday(){ const wrap=$("shWeekdayWrap"); if(!wrap) return;
-    const {daily,byDay}=groupedShiurim(), todayC=DAYLETTERS[new Date().getDay()]; let h="";
+    const {daily,byDay}=groupedShiurim(), todayC=DAYLETTERS[nowClock().getDay()]; let h="";
     if(daily.length) h+=`<div class="sh-strip sh-card"><div class="sh-head">כל יום</div>${daily.map(shiurRow).join("")}</div>`;
     h+=`<div class="sh-grid cols3">`;
     for(const c of ["א","ב","ג","ד","ה"]) if(byDay[c]&&byDay[c].length) h+=shiurCard("יום "+DAYNAMES[c],byDay[c],c===todayC);
     h+=`</div>`; wrap.innerHTML=h; }
   function renderShiurimShabbat(){ const wrap=$("shShabbatWrap"); if(!wrap) return;
-    const {byDay}=groupedShiurim(), todayC=DAYLETTERS[new Date().getDay()]; let h=`<div class="sh-grid cols2">`;
+    const {byDay}=groupedShiurim(), todayC=DAYLETTERS[nowClock().getDay()]; let h=`<div class="sh-grid cols2">`;
     for(const c of ["ו","ז"]){
       let items=(byDay[c]&&byDay[c].length)?byDay[c].slice():[];
       // Inject the weekly-computed "שיעור שבת" time (single source of truth: the Overrides tab, derived from Everyday).
@@ -1047,7 +1054,7 @@ const CONFIG = {
   const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurimWeekday:"screen-shiurim-weekday", shiurimShabbat:"screen-shiurim-shabbat", fast:"screen-fast", omer:"screen-omer", notices:"screen-notices", chag:"screen-chag", community:"screen-community", connect:"screen-connect" };
 
   function showScreen(name){
-    const now=new Date();
+    const now=nowClock();
     (RENDER[name]||function(){})(now);
     Object.values(SCREEN_EL).forEach(id=>$(id).classList.remove("active"));
     const el=$(SCREEN_EL[name]); if(el) el.classList.add("active");
@@ -1065,17 +1072,17 @@ const CONFIG = {
   function screenHasContent(name){
     // Community shows only when there's actual content (הודעות / מזל טוב / דבר תורה).
     if(name==="community"){ return getAnnouncements().length>0 || getMazal().length>0 || !!(DATA.dvar&&DATA.dvar.length); }
-    if(name==="chag"){ return chagImminent(new Date()); }   // only when a Yom Tov / special day is near
-    if(name==="fast"){ return !!fastInfo(new Date()); }     // only on a fast day (or the day before)
-    if(name==="omer"){ return !!omerInfo(new Date()); }     // only during ספירת העומר
-    if(name==="notices"){ return halachicNotices(new Date()).length>0 || !!chametzInfo(new Date()); }  // seasonal הלכות / ערב פסח
+    if(name==="chag"){ return chagImminent(nowClock()); }   // only when a Yom Tov / special day is near
+    if(name==="fast"){ return !!fastInfo(nowClock()); }     // only on a fast day (or the day before)
+    if(name==="omer"){ return !!omerInfo(nowClock()); }     // only during ספירת העומר
+    if(name==="notices"){ return halachicNotices(nowClock()).length>0 || !!chametzInfo(nowClock()); }  // seasonal הלכות / ערב פסח
     if(name==="shiurimWeekday"){ const {daily,byDay}=groupedShiurim(); return daily.length>0 || ["א","ב","ג","ד","ה"].some(c=>byDay[c]&&byDay[c].length); }
     if(name==="shiurimShabbat"){ const {byDay}=groupedShiurim(); return ["ו","ז"].some(c=>byDay[c]&&byDay[c].length); }
     return true;   // prayers / zmanim always have core data
   }
   let rotTimer=null, rotIdx=0, curMode=null;
   function rotate(){
-    const now=new Date(); const mode=dayType(now);
+    const now=nowClock(); const mode=dayType(now);
     const seq=(CONFIG.screenRotationConfig&&CONFIG.screenRotationConfig[mode])||CONFIG.screenRotationConfig.weekday||[{screen:"today",sec:20}];
     if(mode!==curMode){ curMode=mode; rotIdx=0; }
     let item, tries=0;
@@ -1085,7 +1092,7 @@ const CONFIG = {
   }
   // manual rotation (debug): step to the next/previous screen with content
   function manualStep(dir){
-    const mode=curMode||dayType(new Date());
+    const mode=curMode||dayType(nowClock());
     const seq=(CONFIG.screenRotationConfig&&CONFIG.screenRotationConfig[mode])||[];
     if(!seq.length) return;
     if(dir<0) rotIdx += seq.length-2;   // go back one (mod seq.length); rotate() advances +1
@@ -1094,7 +1101,7 @@ const CONFIG = {
 
   /* ---------- per-second tick (clock + live countdown on active screen) ---------- */
   function tick(){
-    const now=new Date(); renderHeader(now);
+    const now=nowClock(); renderHeader(now);
     const active=document.querySelector(".screen.active");
     if(active&&active.id==="screen-prayers") renderPrayers(now);
     else if(active&&active.id==="screen-fast") renderFast(now);
@@ -1103,24 +1110,39 @@ const CONFIG = {
     requestAnimationFrame(fitActive);
   }
 
-  async function fullRefresh(){ await loadAll(); renderHeader(new Date()); if(curMode) rotate(); }
+  async function fullRefresh(){ await loadAll(); renderHeader(nowClock()); if(curMode) rotate(); }
 
-  function scheduleMidnight(){ const n=new Date(); const next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,30);
+  function scheduleMidnight(){ const n=nowClock(); const next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,30);
     setTimeout(()=>{ loadAll().then(()=>{ curMode=null; }); scheduleMidnight(); }, next-n); }
 
   if(!KZ){ $("zmanimRows").innerHTML='<div class="row"><span class="name">שגיאה בטעינת ספריית הזמנים</span></div>'; return; }
 
   if(DEBUG){
+    // Optional starting date: ?debug=true&sim=YYYY-MM-DD (or &date=) jumps the simulated clock to that day.
+    try{ const simStr=(new URLSearchParams(location.search).get("sim"))||(new URLSearchParams(location.search).get("date"));
+      if(simStr){ const d=new Date(simStr+"T00:00:00"); if(!isNaN(d)){ const b=new Date();
+        CLOCK_OFFSET_MS = new Date(d.getFullYear(),d.getMonth(),d.getDate(),b.getHours(),b.getMinutes(),b.getSeconds())-b; } } }catch(e){}
     const bar=document.createElement("div"); bar.id="debugNav";
-    bar.innerHTML='<button id="dbgPrev" aria-label="הקודם">◀</button><span id="dbgNow">—</span><button id="dbgNext" aria-label="הבא">▶</button>';
+    bar.innerHTML='<button id="dbgDayPrev" aria-label="יום קודם">−יום</button>'
+      +'<button id="dbgPrev" aria-label="מסך קודם">◀</button><span id="dbgNow">—</span><button id="dbgNext" aria-label="מסך הבא">▶</button>'
+      +'<button id="dbgDayNext" aria-label="יום הבא">יום+</button>'
+      +'<span id="dbgDate"></span><button id="dbgToday" aria-label="היום">↺</button>';
     document.body.appendChild(bar);
+    const updSim=()=>{ const el=$("dbgDate"); if(el) el.textContent=new Intl.DateTimeFormat("he-IL",{weekday:"short",day:"numeric",month:"short",timeZone:CONFIG.timeZone}).format(nowClock())
+      + (CLOCK_OFFSET_MS? " (סימולציה)" : ""); };
+    const simShift=days=>{ CLOCK_OFFSET_MS += days*86400000; curMode=null; renderHeader(nowClock()); rotate(); updSim(); };
     $("dbgPrev").addEventListener("click",()=>manualStep(-1));
     $("dbgNext").addEventListener("click",()=>manualStep(1));
-    document.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft")manualStep(1); else if(e.key==="ArrowRight")manualStep(-1); });
+    $("dbgDayPrev").addEventListener("click",()=>simShift(-1));
+    $("dbgDayNext").addEventListener("click",()=>simShift(1));
+    $("dbgToday").addEventListener("click",()=>{ CLOCK_OFFSET_MS=0; curMode=null; renderHeader(nowClock()); rotate(); updSim(); });
+    document.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft")manualStep(1); else if(e.key==="ArrowRight")manualStep(-1);
+      else if(e.key==="ArrowUp"){e.preventDefault();simShift(1);} else if(e.key==="ArrowDown"){e.preventDefault();simShift(-1);} });
+    setTimeout(updSim,0);
   }
 
   loadAll().then(()=>{
-    renderHeader(new Date());
+    renderHeader(nowClock());
     rotate();
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitActive);
   });
