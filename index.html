@@ -128,11 +128,19 @@
   .card--ivory .row .val{color:#9a6b18;}
   .row--big .val{font-size:calc(clamp(1.2rem,2vw,2.1rem)*var(--rs));}
   .row.past{opacity:.4;}
-  .shiur-day{font-weight:700;color:var(--gold-bright);letter-spacing:.04em;
-    font-size:calc(clamp(1.1rem,1.7vw,1.85rem)*var(--rs));
-    margin:calc(clamp(4px,.9vh,10px)*var(--rs)) 0 calc(clamp(1px,.3vh,4px)*var(--rs));
-    padding-bottom:calc(clamp(1px,.25vh,3px)*var(--rs));border-bottom:1px solid var(--line-gold);}
+  .shiur-day{font-weight:800;color:var(--gold-bright);letter-spacing:.04em;text-align:center;
+    font-size:calc(clamp(1.35rem,2.4vw,2.6rem)*var(--rs));
+    margin:calc(clamp(9px,1.7vh,20px)*var(--rs)) 0 calc(clamp(3px,.6vh,8px)*var(--rs));
+    padding-bottom:calc(clamp(2px,.45vh,6px)*var(--rs));border-bottom:1px solid var(--line-gold);}
   .shiur-day:first-child{margin-top:0;}
+  /* debug rotation nav (?debug=true) */
+  #debugNav{position:fixed;top:8px;left:10px;z-index:100;
+    display:flex;align-items:center;gap:12px;padding:5px 12px;border-radius:999px;
+    background:rgba(8,16,32,.9);border:1px solid var(--line-gold);box-shadow:0 4px 18px rgba(0,0,0,.5);}
+  #debugNav button{font-size:1.5rem;line-height:1;cursor:pointer;color:var(--gold-bright);
+    background:transparent;border:0;padding:4px 10px;border-radius:8px;}
+  #debugNav button:hover{background:rgba(217,164,65,.18);}
+  #debugNav #dbgNow{color:var(--muted);font-weight:600;font-size:1rem;min-width:7ch;text-align:center;direction:ltr;}
   #omerBig{text-align:center;font-weight:800;color:var(--gold-bright);letter-spacing:.02em;
     font-size:calc(clamp(1.8rem,4vw,4.2rem)*var(--rs));}
   .omer-phrase{text-align:center;font-weight:700;color:var(--gold-bright);line-height:1.5;
@@ -415,6 +423,9 @@ const CONFIG = {
   const KZ = window.KosherZmanim;
   const $ = id => document.getElementById(id);
   const setHidden = (id,cond)=>{ const e=$(id); if(e) e.hidden=!!cond; };
+  // ?debug (or ?debug=true) → manual rotation controls
+  const DEBUG = (()=>{ try{ const p=new URLSearchParams(location.search); if(!p.has("debug")) return false;
+    const v=(p.get("debug")||"").toLowerCase(); return v===""||v==="1"||v==="true"||v==="yes"; }catch(e){ return false; } })();
 
   $("shulName").textContent = CONFIG.shulName;
   $("shulSub").textContent  = CONFIG.shulSub;
@@ -987,6 +998,7 @@ const CONFIG = {
     (RENDER[name]||function(){})(now);
     Object.values(SCREEN_EL).forEach(id=>$(id).classList.remove("active"));
     const el=$(SCREEN_EL[name]); if(el) el.classList.add("active");
+    if(DEBUG){ const d=$("dbgNow"); if(d) d.textContent=name; }
     requestAnimationFrame(()=>{ fitActive(); });
   }
 
@@ -1017,6 +1029,14 @@ const CONFIG = {
     showScreen(item.screen);
     clearTimeout(rotTimer); rotTimer=setTimeout(rotate,(item.sec||20)*1000);
   }
+  // manual rotation (debug): step to the next/previous screen with content
+  function manualStep(dir){
+    const mode=curMode||dayType(new Date());
+    const seq=(CONFIG.screenRotationConfig&&CONFIG.screenRotationConfig[mode])||[];
+    if(!seq.length) return;
+    if(dir<0) rotIdx += seq.length-2;   // go back one (mod seq.length); rotate() advances +1
+    rotate();
+  }
 
   /* ---------- per-second tick (clock + live countdown on active screen) ---------- */
   function tick(){
@@ -1035,6 +1055,15 @@ const CONFIG = {
     setTimeout(()=>{ loadAll().then(()=>{ curMode=null; }); scheduleMidnight(); }, next-n); }
 
   if(!KZ){ $("zmanimRows").innerHTML='<div class="row"><span class="name">שגיאה בטעינת ספריית הזמנים</span></div>'; return; }
+
+  if(DEBUG){
+    const bar=document.createElement("div"); bar.id="debugNav";
+    bar.innerHTML='<button id="dbgPrev" aria-label="הקודם">◀</button><span id="dbgNow">—</span><button id="dbgNext" aria-label="הבא">▶</button>';
+    document.body.appendChild(bar);
+    $("dbgPrev").addEventListener("click",()=>manualStep(-1));
+    $("dbgNext").addEventListener("click",()=>manualStep(1));
+    document.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft")manualStep(1); else if(e.key==="ArrowRight")manualStep(-1); });
+  }
 
   loadAll().then(()=>{
     renderHeader(new Date());
