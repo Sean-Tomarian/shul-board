@@ -85,15 +85,16 @@
   .screen > .next-card{flex:0 0 auto;}      /* shabbat hero: size to content, list below fills */
   [hidden]{display:none!important;}
 
-  /* ---------------- Persistent QR footer ---------------- */
-  .qr-bar{display:flex;justify-content:center;align-items:center;gap:clamp(24px,5vw,90px);
-    padding-top:clamp(6px,1vh,14px);border-top:1px solid var(--line);}
-  .qr-chip{display:flex;align-items:center;gap:clamp(8px,1vw,18px);}
-  .qr-box{flex:none;background:#fff;border-radius:10px;padding:clamp(4px,.5vw,8px);
-    width:clamp(62px,6.4vw,104px);height:clamp(62px,6.4vw,104px);box-shadow:0 2px 12px rgba(0,0,0,.28);}
-  .qr-box .qr-svg{display:block;width:100%;height:100%;shape-rendering:crispEdges;}
-  .qr-cap{font-family:var(--serif);font-weight:700;color:var(--gold-bright);
-    font-size:clamp(.82rem,1.3vw,1.45rem);line-height:1.2;max-width:12ch;}
+  /* ---------------- QR connect screen (large, scannable from afar) ---------------- */
+  .connect-card{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:clamp(16px,3vh,40px);}
+  .connect-title{font-family:var(--serif);font-weight:800;color:var(--gold-bright);
+    font-size:clamp(1.6rem,3.4vw,3.6rem);line-height:1.1;}
+  .connect-qr{flex:none;background:#fff;border-radius:20px;padding:clamp(12px,1.6vw,30px);
+    width:min(46vh,30vw);height:min(46vh,30vw);box-shadow:0 8px 34px rgba(0,0,0,.4);}
+  .connect-qr .qr-svg{display:block;width:100%;height:100%;shape-rendering:crispEdges;}
+  .connect-sub{color:var(--muted);font-weight:500;font-size:clamp(1rem,1.6vw,1.8rem);
+    line-height:1.3;max-width:22ch;}
 
   /* ---------------- Cards ---------------- */
   .card{
@@ -253,9 +254,9 @@ const CONFIG = {
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
   // כל פריט: { screen, sec }.  screens: today | tefillot | shabbat | community
   screenRotationConfig: {
-    weekday: [ { screen:"prayers", sec:24 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
-    friday:  [ { screen:"prayers", sec:28 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
-    shabbat: [ { screen:"prayers", sec:30 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    weekday: [ { screen:"prayers", sec:24 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 }, { screen:"connect", sec:18 } ],
+    friday:  [ { screen:"prayers", sec:28 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 }, { screen:"connect", sec:18 } ],
+    shabbat: [ { screen:"prayers", sec:30 }, { screen:"omer", sec:18 }, { screen:"notices", sec:20 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 }, { screen:"connect", sec:18 } ],
   },
   fridayFromHour: 12,   // מאיזו שעה ביום ו' עוברים למצב "ערב שבת"
   chagWithinDays: 2,    // מסך החג מופיע כשהחג הקרוב בתוך כך ימים (והחל מהיום)
@@ -389,18 +390,22 @@ const CONFIG = {
         </div>
       </div>
     </section>
-  </div>
 
-  <!-- ===== Persistent QR footer (always visible) ===== -->
-  <div class="qr-bar">
-    <div class="qr-chip">
-      <div class="qr-box"><svg viewBox="0 0 39 39" class="qr-svg"><path fill="#fff" d="M0 0h39v39h-39z"/><path class="qrline" stroke="#10284a" d="M3 3.5h7m2 0h1m1 0h2m3 0h1m1 0h2m1 0h3m2 0h7m-33 1h1m5 0h1m2 0h1m5 0h2m1 0h1m2 0h1m2 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m4 0h3m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h5m5 0h1m2 0h3m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h7m2 0h2m4 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h4m2 0h1m1 0h1m2 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m1 0h1m3 0h1m1 0h1m1 0h7m-25 1h1m1 0h5m2 0h3m2 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h5m-29 1h1m4 0h1m1 0h2m2 0h2m1 0h6m1 0h2m1 0h2m1 0h2m-29 1h2m1 0h2m1 0h1m1 0h1m2 0h5m3 0h2m1 0h1m3 0h1m1 0h2m-32 1h3m1 0h1m2 0h2m3 0h2m2 0h3m2 0h2m3 0h1m1 0h4m-31 1h2m1 0h4m1 0h1m1 0h2m1 0h3m3 0h3m2 0h1m1 0h1m1 0h1m2 0h1m-31 1h1m2 0h1m4 0h2m1 0h1m1 0h1m2 0h1m4 0h1m1 0h1m5 0h2m-31 1h10m1 0h1m1 0h4m1 0h2m3 0h5m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h4m3 0h1m5 0h1m3 0h3m1 0h2m-31 1h2m1 0h1m2 0h1m4 0h2m2 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m-33 1h1m3 0h2m1 0h4m3 0h3m1 0h4m1 0h1m2 0h2m1 0h2m-25 1h1m1 0h1m5 0h2m2 0h1m1 0h2m3 0h1m1 0h2m1 0h2m-30 1h2m3 0h3m3 0h2m1 0h1m4 0h2m1 0h1m1 0h5m1 0h1m-32 1h1m4 0h1m2 0h1m1 0h2m2 0h1m2 0h1m2 0h2m2 0h1m1 0h1m1 0h1m1 0h1m-32 1h1m2 0h3m3 0h1m2 0h1m2 0h3m2 0h2m7 0h2m1 0h1m-33 1h1m4 0h5m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m5 0h1m1 0h1m1 0h1m-32 1h1m2 0h1m1 0h1m1 0h1m1 0h2m1 0h2m2 0h1m2 0h4m2 0h3m1 0h2m-31 1h1m2 0h1m1 0h2m1 0h2m1 0h2m1 0h1m1 0h2m1 0h1m2 0h1m1 0h5m-21 1h1m1 0h2m1 0h1m3 0h4m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h1m1 0h7m2 0h5m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m3 0h1m1 0h1m1 0h4m1 0h1m1 0h2m3 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m2 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m1 0h4m1 0h1m1 0h2m2 0h1m2 0h2m2 0h1m2 0h2m-33 1h1m1 0h3m1 0h1m1 0h4m2 0h3m4 0h2m3 0h2m1 0h1m-30 1h1m5 0h1m8 0h1m5 0h1m1 0h3m2 0h3m-31 1h7m1 0h1m4 0h1m1 0h1m1 0h2m1 0h1m1 0h3m2 0h1m1 0h1m1 0h1"/></svg></div>
-      <div class="qr-cap">הצטרפו לקבוצת הוואטסאפ</div>
-    </div>
-    <div class="qr-chip">
-      <div class="qr-box"><svg viewBox="0 0 39 39" class="qr-svg"><path fill="#fff" d="M0 0h39v39h-39z"/><path class="qrline" stroke="#10284a" d="M3 3.5h7m2 0h1m2 0h2m2 0h4m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h2m1 0h6m2 0h2m2 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h5m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h1m2 0h1m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h4m3 0h1m1 0h1m2 0h1m1 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h3m1 0h1m1 0h2m3 0h5m-24 1h1m1 0h5m2 0h1m3 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h5m-31 1h2m2 0h1m5 0h3m5 0h3m2 0h1m2 0h2m1 0h2m1 0h1m-32 1h3m2 0h1m4 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h2m2 0h1m1 0h2m-28 1h2m3 0h3m2 0h1m1 0h1m2 0h3m1 0h1m4 0h5m-33 1h2m1 0h1m2 0h1m1 0h1m1 0h3m4 0h3m2 0h4m2 0h2m1 0h2m-31 1h1m2 0h1m3 0h3m2 0h2m1 0h4m2 0h1m1 0h2m3 0h3m-32 1h2m1 0h1m1 0h3m2 0h1m2 0h4m2 0h2m2 0h3m2 0h1m1 0h1m-31 1h2m1 0h1m4 0h1m1 0h4m1 0h1m1 0h1m2 0h10m-30 1h6m2 0h2m1 0h4m1 0h1m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m-33 1h3m4 0h4m2 0h1m2 0h5m1 0h6m1 0h2m1 0h1m-31 1h1m1 0h1m1 0h2m3 0h7m2 0h2m4 0h3m1 0h1m-30 1h1m1 0h2m3 0h4m1 0h4m2 0h1m1 0h3m1 0h1m1 0h6m-30 1h1m1 0h2m2 0h2m2 0h6m3 0h1m4 0h3m-30 1h2m2 0h2m1 0h1m1 0h1m9 0h5m2 0h1m5 0h1m-33 1h1m1 0h2m1 0h4m1 0h1m4 0h2m5 0h1m2 0h1m1 0h2m1 0h2m-32 1h1m1 0h1m1 0h1m7 0h3m1 0h1m3 0h2m1 0h1m1 0h3m1 0h4m-33 1h1m3 0h3m2 0h1m2 0h1m2 0h1m1 0h1m4 0h7m3 0h1m-25 1h1m2 0h1m1 0h2m1 0h1m2 0h2m2 0h2m3 0h1m1 0h3m-33 1h7m3 0h1m1 0h7m4 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h2m1 0h3m2 0h1m1 0h4m1 0h2m3 0h3m-31 1h1m1 0h3m1 0h1m1 0h2m1 0h2m3 0h5m1 0h1m1 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m7 0h3m1 0h1m1 0h1m2 0h1m1 0h3m-33 1h1m1 0h3m1 0h1m1 0h2m4 0h2m1 0h1m2 0h8m1 0h2m-31 1h1m5 0h1m2 0h2m1 0h2m1 0h2m4 0h2m2 0h2m1 0h3m-31 1h7m1 0h5m2 0h1m1 0h2m4 0h3m1 0h1m1 0h1m1 0h1"/></svg></div>
-      <div class="qr-cap">לתרומות לבית הכנסת</div>
-    </div>
+    <!-- ===== Screen 5: QR CONNECT (WhatsApp + donations) ===== -->
+    <section class="screen" id="screen-connect">
+      <div class="card-row">
+        <div class="card connect-card">
+          <div class="connect-title">הצטרפו לקבוצת הוואטסאפ</div>
+          <div class="connect-qr"><svg viewBox="0 0 39 39" class="qr-svg"><path fill="#fff" d="M0 0h39v39h-39z"/><path class="qrline" stroke="#10284a" d="M3 3.5h7m2 0h1m1 0h2m3 0h1m1 0h2m1 0h3m2 0h7m-33 1h1m5 0h1m2 0h1m5 0h2m1 0h1m2 0h1m2 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m4 0h3m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h5m5 0h1m2 0h3m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h7m2 0h2m4 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h4m2 0h1m1 0h1m2 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m1 0h1m3 0h1m1 0h1m1 0h7m-25 1h1m1 0h5m2 0h3m2 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h5m-29 1h1m4 0h1m1 0h2m2 0h2m1 0h6m1 0h2m1 0h2m1 0h2m-29 1h2m1 0h2m1 0h1m1 0h1m2 0h5m3 0h2m1 0h1m3 0h1m1 0h2m-32 1h3m1 0h1m2 0h2m3 0h2m2 0h3m2 0h2m3 0h1m1 0h4m-31 1h2m1 0h4m1 0h1m1 0h2m1 0h3m3 0h3m2 0h1m1 0h1m1 0h1m2 0h1m-31 1h1m2 0h1m4 0h2m1 0h1m1 0h1m2 0h1m4 0h1m1 0h1m5 0h2m-31 1h10m1 0h1m1 0h4m1 0h2m3 0h5m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h4m3 0h1m5 0h1m3 0h3m1 0h2m-31 1h2m1 0h1m2 0h1m4 0h2m2 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m-33 1h1m3 0h2m1 0h4m3 0h3m1 0h4m1 0h1m2 0h2m1 0h2m-25 1h1m1 0h1m5 0h2m2 0h1m1 0h2m3 0h1m1 0h2m1 0h2m-30 1h2m3 0h3m3 0h2m1 0h1m4 0h2m1 0h1m1 0h5m1 0h1m-32 1h1m4 0h1m2 0h1m1 0h2m2 0h1m2 0h1m2 0h2m2 0h1m1 0h1m1 0h1m1 0h1m-32 1h1m2 0h3m3 0h1m2 0h1m2 0h3m2 0h2m7 0h2m1 0h1m-33 1h1m4 0h5m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m5 0h1m1 0h1m1 0h1m-32 1h1m2 0h1m1 0h1m1 0h1m1 0h2m1 0h2m2 0h1m2 0h4m2 0h3m1 0h2m-31 1h1m2 0h1m1 0h2m1 0h2m1 0h2m1 0h1m1 0h2m1 0h1m2 0h1m1 0h5m-21 1h1m1 0h2m1 0h1m3 0h4m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h1m1 0h7m2 0h5m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m3 0h1m1 0h1m1 0h4m1 0h1m1 0h2m3 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m2 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m1 0h4m1 0h1m1 0h2m2 0h1m2 0h2m2 0h1m2 0h2m-33 1h1m1 0h3m1 0h1m1 0h4m2 0h3m4 0h2m3 0h2m1 0h1m-30 1h1m5 0h1m8 0h1m5 0h1m1 0h3m2 0h3m-31 1h7m1 0h1m4 0h1m1 0h1m1 0h2m1 0h1m1 0h3m2 0h1m1 0h1m1 0h1"/></svg></div>
+          <div class="connect-sub">סרקו כדי להצטרף לעדכוני הקהילה</div>
+        </div>
+        <div class="card connect-card">
+          <div class="connect-title">תרומה לבית הכנסת</div>
+          <div class="connect-qr"><svg viewBox="0 0 39 39" class="qr-svg"><path fill="#fff" d="M0 0h39v39h-39z"/><path class="qrline" stroke="#10284a" d="M3 3.5h7m2 0h1m2 0h2m2 0h4m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h2m1 0h6m2 0h2m2 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h5m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h1m2 0h1m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h4m3 0h1m1 0h1m2 0h1m1 0h1m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h3m1 0h1m1 0h2m3 0h5m-24 1h1m1 0h5m2 0h1m3 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h5m-31 1h2m2 0h1m5 0h3m5 0h3m2 0h1m2 0h2m1 0h2m1 0h1m-32 1h3m2 0h1m4 0h2m2 0h1m1 0h2m1 0h1m1 0h1m1 0h2m2 0h1m1 0h2m-28 1h2m3 0h3m2 0h1m1 0h1m2 0h3m1 0h1m4 0h5m-33 1h2m1 0h1m2 0h1m1 0h1m1 0h3m4 0h3m2 0h4m2 0h2m1 0h2m-31 1h1m2 0h1m3 0h3m2 0h2m1 0h4m2 0h1m1 0h2m3 0h3m-32 1h2m1 0h1m1 0h3m2 0h1m2 0h4m2 0h2m2 0h3m2 0h1m1 0h1m-31 1h2m1 0h1m4 0h1m1 0h4m1 0h1m1 0h1m2 0h10m-30 1h6m2 0h2m1 0h4m1 0h1m1 0h1m2 0h1m1 0h2m1 0h2m3 0h1m-33 1h3m4 0h4m2 0h1m2 0h5m1 0h6m1 0h2m1 0h1m-31 1h1m1 0h1m1 0h2m3 0h7m2 0h2m4 0h3m1 0h1m-30 1h1m1 0h2m3 0h4m1 0h4m2 0h1m1 0h3m1 0h1m1 0h6m-30 1h1m1 0h2m2 0h2m2 0h6m3 0h1m4 0h3m-30 1h2m2 0h2m1 0h1m1 0h1m9 0h5m2 0h1m5 0h1m-33 1h1m1 0h2m1 0h4m1 0h1m4 0h2m5 0h1m2 0h1m1 0h2m1 0h2m-32 1h1m1 0h1m1 0h1m7 0h3m1 0h1m3 0h2m1 0h1m1 0h3m1 0h4m-33 1h1m3 0h3m2 0h1m2 0h1m2 0h1m1 0h1m4 0h7m3 0h1m-25 1h1m2 0h1m1 0h2m1 0h1m2 0h2m2 0h2m3 0h1m1 0h3m-33 1h7m3 0h1m1 0h7m4 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h2m1 0h3m2 0h1m1 0h4m1 0h2m3 0h3m-31 1h1m1 0h3m1 0h1m1 0h2m1 0h2m3 0h5m1 0h1m1 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m7 0h3m1 0h1m1 0h1m2 0h1m1 0h3m-33 1h1m1 0h3m1 0h1m1 0h2m4 0h2m1 0h1m2 0h8m1 0h2m-31 1h1m5 0h1m2 0h2m1 0h2m1 0h2m4 0h2m2 0h2m1 0h3m-31 1h7m1 0h5m2 0h1m1 0h2m4 0h3m1 0h1m1 0h1m1 0h1"/></svg></div>
+          <div class="connect-sub">סרקו כדי לתרום דרך jGive</div>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -975,7 +980,7 @@ const CONFIG = {
   }
 
   const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, fast:renderFast, omer:renderOmer, notices:renderNotices, chag:renderChagScreen, community:renderCommunity };
-  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", fast:"screen-fast", omer:"screen-omer", notices:"screen-notices", chag:"screen-chag", community:"screen-community" };
+  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", fast:"screen-fast", omer:"screen-omer", notices:"screen-notices", chag:"screen-chag", community:"screen-community", connect:"screen-connect" };
 
   function showScreen(name){
     const now=new Date();
