@@ -236,8 +236,8 @@ const CONFIG = {
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
   // כל פריט: { screen, sec }.  screens: today | tefillot | shabbat | community
   screenRotationConfig: {
-    weekday: [ { screen:"prayers", sec:24 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
-    friday:  [ { screen:"prayers", sec:28 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    weekday: [ { screen:"prayers", sec:24 }, { screen:"fast", sec:24 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    friday:  [ { screen:"prayers", sec:28 }, { screen:"fast", sec:24 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
     shabbat: [ { screen:"prayers", sec:30 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
   },
   fridayFromHour: 12,   // מאיזו שעה ביום ו' עוברים למצב "ערב שבת"
@@ -306,6 +306,16 @@ const CONFIG = {
         <div class="card"><div class="card-head"><span class="card-title">שיעורי השבוע</span>
           <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 5.5C10 4 6.2 4 4 5V19c2.2-1 6-1 8 .5 2-1.5 5.8-1.5 8-.5V5c-2.2-1-6-1-8 .5Zm0 0V19.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
           <div class="rows" id="shiurimRows"></div></div>
+      </div>
+    </section>
+
+    <!-- ===== Screen 3c: FAST DAY (conditional) ===== -->
+    <section class="screen panel--yomtov" id="screen-fast">
+      <div class="card card--gold next-card" id="fastNext"></div>
+      <div class="card-row">
+        <div class="card"><div class="card-head"><span class="card-title" id="fastTitle">צום</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 0 12 6 6 0 0 1 0-12Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+          <div class="rows" id="fastRows"></div></div>
       </div>
     </section>
 
@@ -731,8 +741,7 @@ const CONFIG = {
     const wd=[]; const push=(n,v)=>{ if(v) wd.push({name:n,val:v}); };
     push("שחרית א׳–ה׳", ov("שחרית א׳–ה׳"));
     push("שחרית יום ו׳", ov("שחרית יום ו׳"));
-    const mm=ov("מנחה וערבית א׳–ה׳"); const mincha=mm||weekdayMincha(now);
-    push("מנחה", mincha);
+    push("מנחה", minchaResolved(now));
     wd.push({name:"ערבית",val:"מיד אחרי מנחה"});
     const activeWeekday=(now.getDay()>=0&&now.getDay()<=4); // Sun–Thu
     renderRows($("prayWeekday"), markPast(wd,now,activeWeekday));
@@ -747,6 +756,34 @@ const CONFIG = {
 
   // Screen 3 — weekly shiurim grouped by day.
   function renderShiurim(now){ renderShiurimGrouped($("shiurimRows")); }
+
+  // Fast days (תענית) — auto-detected from the Hebrew calendar; shown today or the day before.
+  function fastInfo(now){ try{
+      for(let i=0;i<=1;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
+        const jc=jewishCalFor(d);
+        if(jc.isTaanis&&jc.isTaanis()){
+          const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
+          const name=hdf.formatYomTov(jc); if(/כיפור/.test(name)) continue;   // Yom Kippur shows as Yom Tov
+          return { date:d, name, isToday:i===0, isTishaBav:/באב/.test(name) }; } }
+    }catch(e){} return null; }
+  // Weekday Mincha, overridden by the Overrides "מנחה צום" cell on a fast day.
+  function minchaResolved(now){ const f=fastInfo(now); if(f&&f.isToday){ const fm=ov("מנחה צום"); if(fm) return fm; }
+    return ov("מנחה וערבית א׳–ה׳")||weekdayMincha(now); }
+  // Screen 3c — fast day.
+  function renderFast(now){ const f=fastInfo(now); if(!f) return;
+    $("fastTitle").textContent=f.name;
+    const er=EVERYDAY?EVERYDAY.get(isoOf(f.date)):null;
+    const rows=[];
+    if(f.isTishaBav){ const prev=new Date(f.date); prev.setDate(f.date.getDate()-1);
+      const pe=EVERYDAY?EVERYDAY.get(isoOf(prev)):null; const sh=everydayCol(pe,"שקיעה");
+      if(sh) rows.push({name:"תחילת הצום (שקיעה)",val:sh}); }
+    else { const al=everydayCol(er,"עלות השחר"); if(al) rows.push({name:"תחילת הצום (עלות השחר)",val:al}); }
+    const sh2=ov("שחרית א׳–ה׳"); if(sh2) rows.push({name:"שחרית",val:sh2});
+    const fm=ov("מנחה צום")||weekdayMincha(now); if(fm) rows.push({name:"מנחה",val:fm,big:true});
+    const tz=everydayCol(er,"צאת הכוכבים"); if(tz) rows.push({name:"סיום הצום (צאת הכוכבים)",val:tz,big:true});
+    renderRows($("fastRows"),markPast(rows,now,f.isToday));
+    $("fastNext").innerHTML=`<div class="ne-label">${f.isToday?"היום":"מחר"}</div><div class="ne-name">${f.name}</div>`;
+  }
 
   function renderChagScreen(now){
     const d=chagData(); if(!d) return;
@@ -776,8 +813,8 @@ const CONFIG = {
     setHidden("commDvarCard", !(dv&&dv.text));
   }
 
-  const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, chag:renderChagScreen, community:renderCommunity };
-  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", chag:"screen-chag", community:"screen-community" };
+  const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, fast:renderFast, chag:renderChagScreen, community:renderCommunity };
+  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", fast:"screen-fast", chag:"screen-chag", community:"screen-community" };
 
   function showScreen(name){
     const now=new Date();
@@ -798,6 +835,7 @@ const CONFIG = {
     // Community shows only when there's actual content (הודעות / מזל טוב / דבר תורה).
     if(name==="community"){ return getAnnouncements().length>0 || getMazal().length>0 || !!(DATA.dvar&&DATA.dvar.length); }
     if(name==="chag"){ return chagImminent(new Date()); }   // only when a Yom Tov / special day is near
+    if(name==="fast"){ return !!fastInfo(new Date()); }     // only on a fast day (or the day before)
     if(name==="shiurim"){ return getShiurim().length>0; }
     return true;   // prayers / zmanim always have core data
   }
@@ -817,6 +855,7 @@ const CONFIG = {
     const now=new Date(); renderHeader(now);
     const active=document.querySelector(".screen.active");
     if(active&&active.id==="screen-prayers") renderPrayers(now);
+    else if(active&&active.id==="screen-fast") renderFast(now);
     else if(active&&active.id==="screen-chag") renderChagScreen(now);
     requestAnimationFrame(fitActive);
   }
