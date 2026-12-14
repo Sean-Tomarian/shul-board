@@ -133,6 +133,14 @@
     margin:calc(clamp(9px,1.7vh,20px)*var(--rs)) 0 calc(clamp(3px,.6vh,8px)*var(--rs));
     padding-bottom:calc(clamp(2px,.45vh,6px)*var(--rs));border-bottom:1px solid var(--line-gold);}
   .shiur-day:first-child{margin-top:0;}
+  /* two tables in the shiurim panel */
+  .shiur-cols{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);
+    gap:clamp(16px,2.4vw,46px);flex:1;min-height:0;}
+  .shiur-cols > .rows{min-height:0;}
+  .shiur-cols > .rows + .rows{border-inline-start:1px solid var(--line-gold);
+    padding-inline-start:clamp(12px,1.6vw,30px);}
+  #screen-shiurim .row{align-items:flex-start;}
+  #screen-shiurim .row .name{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;}
   /* debug rotation nav (?debug=true) */
   #debugNav{position:fixed;top:8px;left:10px;z-index:100;
     display:flex;align-items:center;gap:12px;padding:5px 12px;border-radius:999px;
@@ -333,7 +341,10 @@ const CONFIG = {
       <div class="card-row">
         <div class="card"><div class="card-head"><span class="card-title">שיעורי השבוע</span>
           <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 5.5C10 4 6.2 4 4 5V19c2.2-1 6-1 8 .5 2-1.5 5.8-1.5 8-.5V5c-2.2-1-6-1-8 .5Zm0 0V19.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
-          <div class="rows" id="shiurimRows"></div></div>
+          <div class="shiur-cols">
+            <div class="rows" id="shiurimColA"></div>
+            <div class="rows" id="shiurimColB"></div>
+          </div></div>
       </div>
     </section>
 
@@ -619,13 +630,24 @@ const CONFIG = {
       else if(m){ for(let i=DAYLETTERS.indexOf(m[1]);i<=DAYLETTERS.indexOf(m[2]);i++){ const d=DAYLETTERS[i]; (byDay[d]=byDay[d]||[]).push(s); } }
       else daily.push(s); });
     return {daily,byDay}; }
-  function renderShiurimGrouped(el){ if(!el) return; el.innerHTML="";
+  function renderShiurimGrouped(elA,elB){ if(!elA) return;
     const {daily,byDay}=groupedShiurim();
-    const head=txt=>{ const h=document.createElement("div"); h.className="shiur-day"; h.textContent=txt; el.appendChild(h); };
-    const rows=arr=>arr.forEach(s=>{ const r=document.createElement("div"); r.className="row";
-      r.innerHTML=`<span class="name">${s.name}</span><span class="val">${shiurTimeText(s)}</span>`; el.appendChild(r); });
-    if(daily.length){ head("כל יום"); rows(daily); }
-    for(const c of DAYLETTERS){ if(byDay[c]&&byDay[c].length){ head("יום "+DAYNAMES[c]); rows(byDay[c]); } } }
+    // ordered day-groups, each kept intact (never split across columns)
+    const groups=[];
+    if(daily.length) groups.push({title:"כל יום",items:daily});
+    for(const c of DAYLETTERS){ if(byDay[c]&&byDay[c].length) groups.push({title:"יום "+DAYNAMES[c],items:byDay[c]}); }
+    const weight=g=>1+g.items.length;                       // header + its rows
+    const total=groups.reduce((s,g)=>s+weight(g),0);
+    const half=Math.ceil(total/2);
+    let acc=0, splitIdx=groups.length;
+    for(let i=0;i<groups.length;i++){ acc+=weight(groups[i]); if(acc>=half){ splitIdx=i+1; break; } }
+    const colA=groups.slice(0,splitIdx), colB=groups.slice(splitIdx);
+    const fill=(el,gs)=>{ if(!el) return; el.innerHTML="";
+      gs.forEach(g=>{ const h=document.createElement("div"); h.className="shiur-day"; h.textContent=g.title; el.appendChild(h);
+        g.items.forEach(s=>{ const r=document.createElement("div"); r.className="row";
+          r.innerHTML=`<span class="name">${s.name}</span><span class="val">${shiurTimeText(s)}</span>`; el.appendChild(r); }); }); };
+    fill(elA,colA); fill(elB,colB);
+    if(elB){ elB.hidden = colB.length===0; elA.style.gridColumn = colB.length? "" : "1 / -1"; } }
   // The genuinely next timed shiur: today's upcoming first, else the earliest on the next day that has one.
   function nextShiur(now){ const list=getShiurim(), timed=s=>/^\d{1,2}:\d{2}$/.test((s.time||"").trim());
     const ns=nextUpcoming(now,list.filter(s=>timed(s)&&shiurRunsOn(s.day,now.getDay())));
@@ -849,7 +871,7 @@ const CONFIG = {
   function renderZmanim(now){ renderRows($("zmanimRows"),dailyZmanim(now)); }
 
   // Screen 3 — weekly shiurim grouped by day.
-  function renderShiurim(now){ renderShiurimGrouped($("shiurimRows")); }
+  function renderShiurim(now){ renderShiurimGrouped($("shiurimColA"),$("shiurimColB")); }
 
   // Fast days (תענית) — auto-detected from the Hebrew calendar; shown today or the day before.
   function fastInfo(now){ try{
