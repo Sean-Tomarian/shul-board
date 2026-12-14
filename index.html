@@ -672,7 +672,12 @@ const CONFIG = {
     h+=`</div>`; wrap.innerHTML=h; }
   function renderShiurimShabbat(){ const wrap=$("shShabbatWrap"); if(!wrap) return;
     const {byDay}=groupedShiurim(), todayC=DAYLETTERS[new Date().getDay()]; let h=`<div class="sh-grid cols2">`;
-    for(const c of ["ו","ז"]) if(byDay[c]&&byDay[c].length) h+=shiurCard("יום "+DAYNAMES[c],byDay[c],c===todayC);
+    for(const c of ["ו","ז"]){
+      let items=(byDay[c]&&byDay[c].length)?byDay[c].slice():[];
+      // Inject the weekly-computed "שיעור שבת" time (single source of truth: the Overrides tab, derived from Everyday).
+      if(c==="ז"){ const t=(OVERRIDES?ov("שיעור שבת"):"").trim(); if(/^\d{1,2}:\d{2}$/.test(t)) items=items.concat([{name:"שיעור שבת",time:t,day:"ז"}]); }
+      if(items.length) h+=shiurCard("יום "+DAYNAMES[c],items,c===todayC);
+    }
     h+=`</div>`; wrap.innerHTML=h; }
   // The genuinely next timed shiur: today's upcoming first, else the earliest on the next day that has one.
   function nextShiur(now){ const list=getShiurim(), timed=s=>/^\d{1,2}:\d{2}$/.test((s.time||"").trim());
