@@ -198,6 +198,14 @@
   .panel--yomtov .card-title,.panel--yomtov .section-title{color:var(--yomtov);}
   .panel--yomtov .row .val{color:var(--yomtov);}
   .panel--yomtov .card-icon{color:var(--yomtov);border-color:rgba(127,207,149,.4);}
+  /* Chanukah spotlight card */
+  #chanukahCard{--men:#caa94e;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(8px,2vh,26px);text-align:center;}
+  #chanukahCard .chanukah-head{font-family:var(--serif);font-weight:900;color:var(--gold-bright);letter-spacing:.03em;
+    font-size:clamp(2rem,5vw,5rem);line-height:1;text-shadow:0 0 30px rgba(238,192,106,.25);}
+  #chanukahCard .chanukah-sub{font-weight:700;color:var(--ink);font-size:clamp(1.3rem,2.8vw,2.8rem);}
+  #chanukahCard .menorah{width:min(94%,1320px);}
+  #chanukahCard .menorah svg{width:100%;height:auto;max-height:46vh;display:block;}
 
   /* bulleted community lists */
   .bullets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(4px,.9vh,12px);}
@@ -394,6 +402,11 @@ const CONFIG = {
 
     <!-- ===== Screen 3d: SEASONAL HALACHIC NOTICES + EREV PESACH ===== -->
     <section class="screen panel--yomtov" id="screen-notices">
+      <div class="card card--gold chanukah-card" id="chanukahCard" hidden>
+        <div class="chanukah-head">חנוכה</div>
+        <div class="chanukah-sub" id="chanukahText"></div>
+        <div class="menorah" id="chanukahMenorah"></div>
+      </div>
       <div class="card card--gold next-card" id="noticesBig"></div>
       <div class="card-row">
         <div class="card" id="noticesListCard"><div class="card-head"><span class="card-title">מנהגי הזמן</span>
@@ -768,8 +781,11 @@ const CONFIG = {
       const mev=isShabbatMevarchin(sat); $("mevarchin").hidden = !mev;
       const mol=mev?moladAnnounce(sat):""; const molEl=$("moladInfo");
       if(mol){ molEl.textContent=mol; molEl.hidden=false; } else molEl.hidden=true;
-      let special=""; try{ if(typeof (jewishCalFor(now)).isRoshChodesh==="function"&&jewishCalFor(now).isRoshChodesh()) special="ראש חודש";
-        const yt=hdf.formatYomTov?hdf.formatYomTov(jewishCalFor(now)):""; if(yt) special=yt; }catch(e){}
+      const specials=[]; try{ const jcn=jewishCalFor(now);
+        const yt=hdf.formatYomTov?hdf.formatYomTov(jcn):""; if(yt) specials.push(yt);
+        if(typeof jcn.isRoshChodesh==="function"&&jcn.isRoshChodesh()&&!/ראש חודש/.test(yt)) specials.push("ראש חודש");
+      }catch(e){}
+      const special=specials.join(" · ");
       const el=$("specialDay"); if(special){el.textContent=special;el.hidden=false;} else el.hidden=true;
     }catch(e){ $("hebrewDate").textContent="—"; }
   }
@@ -1001,7 +1017,42 @@ const CONFIG = {
       return { rows, label:(d===13?"ליל בדיקת חמץ":"ערב פסח — ביעור חמץ") };
     }catch(e){ return null; } }
 
+  /* ---------- Chanukah: tonight's candle count (flips at nightfall) + menorah ---------- */
+  function chanukahInfo(now){ try{
+      let x=new Date(now);
+      const tz=safe(()=>calFor(now).getTzais());   // nightfall today
+      if(tz && now.getTime()>=tz.getTime()){ x=new Date(now); x.setDate(x.getDate()+1); } // after nightfall → next Jewish day
+      const jc=jewishCalFor(x);
+      const n=(typeof jc.getDayOfChanukah==="function")?jc.getDayOfChanukah():-1;
+      return (n>=1 && n<=8) ? { night:n } : null;
+    }catch(e){ return null; } }
+  // Stylised chanukiah SVG with the n right-most lights kindled, plus the raised שמש.
+  function menorahSVG(n){ n=Math.max(0,Math.min(8,n|0));
+    const xs=[]; for(let i=0;i<8;i++) xs.push(120+i*(680/7));
+    const barY=210, candH=58, cw=20;
+    const flame=(x,yt)=>`<path d="M${x} ${yt-6} c 13 12 13 30 0 40 c -13 -10 -13 -28 0 -40 Z" fill="url(#chfl)"/>`
+      +`<circle cx="${x}" cy="${yt+24}" r="5" fill="#fff3c4" opacity=".9"/>`;
+    const candle=(x,by,ivory)=>{ const yt=by-candH;
+      return `<rect x="${x-cw/2}" y="${yt}" width="${cw}" height="${candH}" rx="5" fill="${ivory}"/>`+flame(x,yt); };
+    let g=`<path d="M100 ${barY} H820" stroke="var(--men)" stroke-width="9" stroke-linecap="round"/>`
+      +`<path d="M460 ${barY} V258" stroke="var(--men)" stroke-width="8"/>`
+      +`<path d="M402 262 H518" stroke="var(--men)" stroke-width="13" stroke-linecap="round"/>`;
+    for(let i=0;i<8;i++){ const x=xs[i];
+      g+=`<path d="M${x-13} ${barY-2} h26" stroke="var(--men)" stroke-width="5" stroke-linecap="round"/>`;
+      if(i>=8-n) g+=candle(x,barY-2,'#efe7d2'); }
+    g+=`<path d="M460 ${barY} V175" stroke="var(--men)" stroke-width="7"/>`+candle(460,175,'#e5c158');
+    return `<svg viewBox="0 95 920 185" preserveAspectRatio="xMidYMid meet" role="img" aria-label="מנורת חנוכה">`
+      +`<defs><linearGradient id="chfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#fef3c7"/></linearGradient></defs>`
+      +g+`</svg>`; }
+
   function renderNotices(now){
+    // Chanukah takes the spotlight when active.
+    const ch=chanukahInfo(now);
+    setHidden("chanukahCard", !ch);
+    setHidden("noticesBig", !!ch);
+    const cardRow=document.querySelector("#screen-notices .card-row"); if(cardRow) cardRow.hidden=!!ch;
+    if(ch){ $("chanukahMenorah").innerHTML=menorahSVG(ch.night);
+      $("chanukahText").textContent=`הערב מדליקים ${ch.night} ${ch.night===1?"נר":"נרות"}`; return; }
     const list=halachicNotices(now), cz=chametzInfo(now);
     const ul=$("noticesList"); if(ul){ ul.innerHTML=""; list.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);}); }
     setHidden("noticesListCard", list.length===0);
@@ -1075,7 +1126,7 @@ const CONFIG = {
     if(name==="chag"){ return chagImminent(nowClock()); }   // only when a Yom Tov / special day is near
     if(name==="fast"){ return !!fastInfo(nowClock()); }     // only on a fast day (or the day before)
     if(name==="omer"){ return !!omerInfo(nowClock()); }     // only during ספירת העומר
-    if(name==="notices"){ return halachicNotices(nowClock()).length>0 || !!chametzInfo(nowClock()); }  // seasonal הלכות / ערב פסח
+    if(name==="notices"){ return halachicNotices(nowClock()).length>0 || !!chametzInfo(nowClock()) || !!chanukahInfo(nowClock()); }  // seasonal הלכות / ערב פסח / חנוכה
     if(name==="shiurimWeekday"){ const {daily,byDay}=groupedShiurim(); return daily.length>0 || ["א","ב","ג","ד","ה"].some(c=>byDay[c]&&byDay[c].length); }
     if(name==="shiurimShabbat"){ const {byDay}=groupedShiurim(); return ["ו","ז"].some(c=>byDay[c]&&byDay[c].length); }
     return true;   // prayers / zmanim always have core data
