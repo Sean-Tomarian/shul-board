@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>לוח זמנים לשבת</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Cormorant+Garamond:wght@500;600;700&family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet" id="fontsCss">
+  <link rel="stylesheet" href="css/theme.css?v=2026121402">
+  <link rel="stylesheet" href="css/poster.css?v=2026121402">
+  <link rel="stylesheet" href="css/app.css?v=2026121402">
+</head>
+<body class="mode-edit">
+
+  <header class="topbar">
+    <div class="brand">לוח זמנים לשבת <span>מחולל</span></div>
+    <div class="modes" role="group" aria-label="מצב">
+      <button type="button" data-mode="edit" aria-pressed="true">עריכה ותצוגה מקדימה</button>
+      <button type="button" data-mode="display" aria-pressed="false">תצוגה סופית</button>
+    </div>
+    <div class="modes pages" role="group" aria-label="דף">
+      <button type="button" data-page="1" aria-pressed="true">דף 1 · זמנים</button>
+      <button type="button" data-page="2" aria-pressed="false">דף 2 · שיעורים</button>
+    </div>
+    <div class="modes formats" role="group" aria-label="פורמט">
+      <button type="button" data-format="a4" aria-pressed="true">A4 להדפסה</button>
+      <button type="button" data-format="whatsapp" aria-pressed="false">וואטסאפ</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="copyBtn" class="primary" title="מעתיק את גרסת הוואטסאפ — הדביקו בצ׳אט עם Ctrl+V">העתקת תמונה לוואטסאפ</button>
+      <button type="button" id="imageBtn" class="ghost" title="שומר את גרסת הוואטסאפ (1080×1920) בתיקיית ההורדות">שמירת תמונה</button>
+      <button type="button" id="printBtn" class="ghost">הדפסה</button>
+      <button type="button" id="pdfBtn" class="ghost">PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="editor">
+      <section class="card">
+        <h2>בחירת שבת</h2>
+        <div class="week-nav">
+          <button type="button" id="prevWeek" class="ghost" title="שבת קודמת">→ הקודמת</button>
+          <button type="button" id="thisWeek" class="ghost">השבת הקרובה</button>
+          <button type="button" id="nextWeek" class="ghost" title="שבת הבאה">הבאה ←</button>
+        </div>
+        <div class="week-pickers">
+          <select id="weekSelect" aria-label="רשימת שבתות"></select>
+          <input type="date" id="weekDate" aria-label="בחירת תאריך">
+        </div>
+        <div id="weekInfo" class="week-info"></div>
+        <p class="sub tip">כל הזמנים והתכנים נקבעים בלשונית <strong>Overrides</strong> בגיליון. כאן בוחרים רק את השבת.</p>
+      </section>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div id="posterFrame" class="poster-frame"><div id="posterHost" class="poster-host"></div></div>
+      <div id="posterAlt" class="poster-alt" aria-hidden="true"></div>
+      <div id="stageMessage" class="stage-message" hidden>לא נטענו נתונים מהגיליון. בדקו את החיבור לאינטרנט ונסו לרענן.</div>
+    </section>
+  </main>
+
+  <button type="button" id="exitDisplay" class="exit-display">חזרה לעריכה (Esc)</button>
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- order matters: config → data → model → render → app -->
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <script src="js/config.js?v=2026121402"></script>
+  <script src="assets/top-image.js?v=2026121402"></script>
+  <script src="js/sheet-provider.js?v=2026121402"></script>
+  <script src="js/sheet-normalizer.js?v=2026121402"></script>
+  <script src="js/toranim-provider.js?v=2026121402"></script>
+  <script src="js/shiurim.js?v=2026121402"></script>
+  <script src="js/overrides.js?v=2026121402"></script>
+  <script src="js/model.js?v=2026121402"></script>
+  <script src="js/renderer.js?v=2026121402"></script>
+  <script src="js/app.js?v=2026121402"></script>
+</body>
+</html>
