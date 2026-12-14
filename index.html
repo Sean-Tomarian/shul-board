@@ -783,7 +783,10 @@ const CONFIG = {
       const mol=mev?moladAnnounce(sat):""; const molEl=$("moladInfo");
       if(mol){ molEl.textContent=mol; molEl.hidden=false; } else molEl.hidden=true;
       const specials=[]; try{ const jcn=jewishCalFor(now);
-        const yt=hdf.formatYomTov?hdf.formatYomTov(jcn):""; if(yt) specials.push(yt);
+        let yt=hdf.formatYomTov?hdf.formatYomTov(jcn):"";
+        // Chanukah day rolls at nightfall, to stay in step with the menorah / candle count
+        if(/חנוכה/.test(yt)){ try{ const ci=chanukahInfo(now); if(ci) yt=hdf.formatHebrewNumber(ci.night)+" חנוכה"; }catch(e){} }
+        if(yt) specials.push(yt);
         if(typeof jcn.isRoshChodesh==="function"&&jcn.isRoshChodesh()&&!/ראש חודש/.test(yt)){
           // name the month being inaugurated (on the 30th it's next month, resolved via tomorrow's date)
           let rcJc=jcn; try{ if(jcn.getJewishDayOfMonth()===30) rcJc=jewishCalFor(new Date(now.getTime()+86400000)); }catch(e){}
@@ -1057,7 +1060,7 @@ const CONFIG = {
     setHidden("noticesBig", !!ch);
     const cardRow=document.querySelector("#screen-notices .card-row"); if(cardRow) cardRow.hidden=!!ch;
     if(ch){ $("chanukahMenorah").innerHTML=menorahSVG(ch.night);
-      $("chanukahText").textContent=`הערב מדליקים ${ch.night} ${ch.night===1?"נר":"נרות"}`; return; }
+      $("chanukahText").textContent=`הערב מדליקים ${ch.night} ${ch.night===1?"נר":"נרות"} + שמש`; return; }
     const list=halachicNotices(now), cz=chametzInfo(now);
     const ul=$("noticesList"); if(ul){ ul.innerHTML=""; list.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);}); }
     setHidden("noticesListCard", list.length===0);
