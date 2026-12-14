@@ -615,6 +615,10 @@ const CONFIG = {
   }
   function chagImminent(now){
     const d=chagData(); if(!d||!d.date) return false;
+    // A fast (other than Yom Kippur) is not a chag — it has its own fast screen, so don't show it here.
+    try{ const jc=jewishCalFor(d.date);
+      if(jc.isTaanis&&jc.isTaanis()){ const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
+        if(!/כיפור/.test(hdf.formatYomTov(jc))) return false; } }catch(e){}
     const a=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     const b=new Date(d.date.getFullYear(),d.date.getMonth(),d.date.getDate());
     const days=Math.round((b-a)/86400000);
