@@ -693,6 +693,23 @@ const CONFIG = {
     ]);
   }
 
+  /* ---------- ברכת הלבנה — auto-detect whether it falls on this Motzaei Shabbat ----------
+     Molad-based window (Edot HaMizrach / Sephardic custom): sayable from 7 days after the
+     molad until 14d 18h 22m after it. Molad fields from KosherZmanim are Jerusalem time (GMT+2). */
+  function birkatHalevana(evDate, motzaeiTime){
+    try{
+      const jc=jewishCalFor(evDate); const molad=jc.getMolad();
+      const moladMs=Date.UTC(molad.getGregorianYear(),molad.getGregorianMonth(),molad.getGregorianDayOfMonth(),
+                             molad.getMoladHours()-2,molad.getMoladMinutes());
+      const earliest=moladMs+7*24*60*60000;                 // 7 days after molad (Sephardic)
+      const latest  =moladMs+(14*24*60+18*60+22)*60000;     // 14d 18h 22m after molad
+      const m=/^(\d{1,2}):(\d{2})/.exec((motzaeiTime||"").trim());
+      const mz=m? new Date(evDate.getFullYear(),evDate.getMonth(),evDate.getDate(),+m[1],+m[2]).getTime()
+                : new Date(evDate.getFullYear(),evDate.getMonth(),evDate.getDate(),19,0).getTime();
+      return mz>=earliest && mz<=latest;
+    }catch(e){ return false; }
+  }
+
   /* ---------- Shabbat data (sections + candle/motzaei from sheet) ---------- */
   function shabbatData(now){
     const ev=nextEventRow(now);
@@ -707,7 +724,9 @@ const CONFIG = {
       const erev=[mk("מנחה גדולה ער\"ש"),mk("מנחה וקבלת שבת"),mk("שיר השירים"),mk("הדלקת נרות",true),mk("שקיעה")].filter(Boolean);
       const morning=[mk("שחרית"),mk("קידוש קהילתי")].filter(Boolean);
       const afternoon=[mk("שיעור שבת"),mk("מנחה יום שבת"),mk("סעודה שלישית"),mk("מוצאי שבת",true),mk('ר"ת')].filter(Boolean);
-      if(/^(true|כן|yes|1|v|✓)$/i.test(ov('ברכת הלבנה במוצ"ש'))) afternoon.push({name:'ברכת הלבנה במוצ"ש',val:""});
+      // ברכת הלבנה: auto-detected for this Motzaei Shabbat (manual Overrides flag can still force it on).
+      const klOn = birkatHalevana(evDate, ov("מוצאי שבת")) || /^(true|כן|yes|1|v|✓)$/i.test(ov('ברכת הלבנה במוצ"ש'));
+      if(klOn){ const mz=afternoon.find(r=>r.name==="מוצאי שבת"); if(mz) mz.name='מוצאי שבת + ברכת הלבנה'; }
       const addName=(OVERRIDES.get(normKey("תוספת — שם"))||"").trim();
       if(addName) afternoon.push({name:addName,val:ov("תוספת — זמן")});
       return {isShabbat,name:evName,erev,morning,afternoon,candle:ov("הדלקת נרות"),motzaei:ov("מוצאי שבת")};
@@ -724,7 +743,8 @@ const CONFIG = {
     const s=CONFIG.shabbat||{};
     const erev=[...(s.erev||[]),{name:"הדלקת נרות",val:candleVal,big:true},{name:"שקיעה",val:shkiaVal}];
     const morning=[...(s.morning||[])];
-    const afternoon=[...(s.afternoon||[]),{name:"מוצאי שבת",val:motzaeiVal,big:true},{name:'ר"ת',val:rtVal}];
+    const mzName = birkatHalevana(evDate, motzaeiVal) ? 'מוצאי שבת + ברכת הלבנה' : 'מוצאי שבת';
+    const afternoon=[...(s.afternoon||[]),{name:mzName,val:motzaeiVal,big:true},{name:'ר"ת',val:rtVal}];
     // normalize {name,time}->{name,val}
     const norm=a=>a.map(x=>x.val!==undefined?x:{name:x.name,val:x.time});
     return {isShabbat,name:(row&&row.name)?row.name:"",erev:norm(erev),morning:norm(morning),afternoon:norm(afternoon),
