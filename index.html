@@ -122,6 +122,13 @@
     margin:calc(clamp(4px,.9vh,10px)*var(--rs)) 0 calc(clamp(1px,.3vh,4px)*var(--rs));
     padding-bottom:calc(clamp(1px,.25vh,3px)*var(--rs));border-bottom:1px solid var(--line-gold);}
   .shiur-day:first-child{margin-top:0;}
+  #omerBig{text-align:center;font-weight:800;color:var(--gold-bright);letter-spacing:.02em;
+    font-size:calc(clamp(1.8rem,4vw,4.2rem)*var(--rs));}
+  .omer-phrase{text-align:center;font-weight:700;color:var(--gold-bright);line-height:1.5;
+    padding:calc(1vh*var(--rs));font-size:calc(clamp(1.3rem,2.4vw,2.6rem)*var(--rs));}
+  .stale-warn{position:fixed;left:0;right:0;bottom:0;z-index:50;text-align:center;
+    background:rgba(130,32,32,.94);color:#ffeecc;font-weight:600;padding:.4em;
+    font-size:calc(clamp(.8rem,1.1vw,1.1rem)*var(--rs));}
 
   /* next-event hero card */
   .next-card{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(4px,1vh,14px);}
@@ -178,7 +185,7 @@ const CONFIG = {
   // ── כיוונונים / Tuning ──
   candleOffsetMinutes: 20,     // הדלקת נרות = שקיעה פחות X דק'
   overscanPercent: 0,          // 0 = מסך מלא (NUC/מסך ישיר). הגדל רק אם קצוות נחתכים ב-TV.
-  autoReloadMinutes: 2,        // טעינת העמוד מחדש לקליטת עריכות. 0 = כבוי. (2 לפיתוח; החזר ל-30 בהמשך)
+  autoReloadMinutes: 30,       // טעינת העמוד מחדש לקליטת עריכות. 0 = כבוי.
   reduceCountdownUnder: 120,   // הצג "בעוד X דק'" רק כשנשאר פחות מכך
 
   // ── קישורי CSV מגוגל שיטס (כל טאב מפורסם בנפרד → gid שונה) ──
@@ -236,9 +243,9 @@ const CONFIG = {
   // ── סבב מסכים תלוי-יום/שעה / Context-aware rotation ──
   // כל פריט: { screen, sec }.  screens: today | tefillot | shabbat | community
   screenRotationConfig: {
-    weekday: [ { screen:"prayers", sec:24 }, { screen:"fast", sec:24 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
-    friday:  [ { screen:"prayers", sec:28 }, { screen:"fast", sec:24 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
-    shabbat: [ { screen:"prayers", sec:30 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    weekday: [ { screen:"prayers", sec:24 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"zmanim", sec:20 }, { screen:"shiurim", sec:22 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    friday:  [ { screen:"prayers", sec:28 }, { screen:"fast", sec:24 }, { screen:"omer", sec:18 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
+    shabbat: [ { screen:"prayers", sec:30 }, { screen:"omer", sec:18 }, { screen:"zmanim", sec:18 }, { screen:"shiurim", sec:20 }, { screen:"chag", sec:24 }, { screen:"community", sec:18 } ],
   },
   fridayFromHour: 12,   // מאיזו שעה ביום ו' עוברים למצב "ערב שבת"
   chagWithinDays: 2,    // מסך החג מופיע כשהחג הקרוב בתוך כך ימים (והחל מהיום)
@@ -272,9 +279,11 @@ const CONFIG = {
     <span class="parsha" id="parsha">—</span>
     <span class="parsha-date" id="parshaDate"></span>
     <span class="tag" id="mevarchin" hidden>שבת מברכין</span>
+    <span class="tag tag--molad" id="moladInfo" hidden></span>
     <span class="tag" id="specialDay" hidden></span>
     <svg class="orn orn-flip" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H30M30 12q4-7 8-9q-2 5-8 9q6 4 8 9q-4-2-8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
   </div>
+  <div class="stale-warn" id="staleWarn" hidden>⚠ נתוני הגיליון לא נטענו — ייתכן שהתצוגה אינה מעודכנת</div>
 
   <div class="stage">
     <!-- ===== Screen 1: PRAYER TIMES (weekday | shabbat) ===== -->
@@ -316,6 +325,16 @@ const CONFIG = {
         <div class="card"><div class="card-head"><span class="card-title" id="fastTitle">צום</span>
           <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 0 12 6 6 0 0 1 0-12Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
           <div class="rows" id="fastRows"></div></div>
+      </div>
+    </section>
+
+    <!-- ===== Screen 3c: SEFIRAT HAOMER ===== -->
+    <section class="screen panel--yomtov" id="screen-omer">
+      <div class="card card--gold next-card" id="omerBig"></div>
+      <div class="card-row">
+        <div class="card"><div class="card-head"><span class="card-title">ספירת העומר</span>
+          <span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="omer-phrase" id="omerPhrase"></div></div>
       </div>
     </section>
 
@@ -522,6 +541,8 @@ const CONFIG = {
     DATA.announce = an ? an.slice(1).filter(enabledFilter(an)).map(r=>({text:(r[0]||"").trim(),until:(r[1]||"").trim()})).filter(x=>x.text&&notExpired(x.until)).map(x=>x.text) : null;
     // mazal tov: text | until  (+ optional פעיל)
     DATA.mazal = mz ? mz.slice(1).filter(enabledFilter(mz)).map(r=>({text:(r[0]||"").trim(),until:(r[1]||"").trim()})).filter(x=>x.text&&notExpired(x.until)).map(x=>x.text) : null;
+    // staleness indicator: the core sheet data (Everyday + Overrides) must be present.
+    try{ const w=$("staleWarn"); if(w) w.hidden = !!(EVERYDAY && OVERRIDES); }catch(e){}
   }
 
   // content getters — live sheet data when present, else CONFIG placeholders
@@ -632,7 +653,9 @@ const CONFIG = {
         const greg=`${sat.getDate()}.${sat.getMonth()+1}.${sat.getFullYear()}`;
         $("parshaDate").textContent=`${heb} · ${greg}`;
       }catch(e){ $("parshaDate").textContent=""; }
-      $("mevarchin").hidden = !isShabbatMevarchin(sat);
+      const mev=isShabbatMevarchin(sat); $("mevarchin").hidden = !mev;
+      const mol=mev?moladAnnounce(sat):""; const molEl=$("moladInfo");
+      if(mol){ molEl.textContent=mol; molEl.hidden=false; } else molEl.hidden=true;
       let special=""; try{ if(typeof (jewishCalFor(now)).isRoshChodesh==="function"&&jewishCalFor(now).isRoshChodesh()) special="ראש חודש";
         const yt=hdf.formatYomTov?hdf.formatYomTov(jewishCalFor(now)):""; if(yt) special=yt; }catch(e){}
       const el=$("specialDay"); if(special){el.textContent=special;el.hidden=false;} else el.hidden=true;
@@ -805,6 +828,43 @@ const CONFIG = {
     $("fastNext").innerHTML=`<div class="ne-label">${f.isToday?"היום":"מחר"}</div><div class="ne-name">${f.name}</div>`;
   }
 
+  /* ---------- ספירת העומר (ported from the Siddur app's OmerCount) ---------- */
+  const OMER_CARD={1:"אֶחָד",2:"שְׁנַיִם",3:"שְׁלֹשָׁה",4:"אַרְבָּעָה",5:"חֲמִשָּׁה",6:"שִׁשָּׁה",7:"שִׁבְעָה",8:"שְׁמוֹנָה",9:"תִּשְׁעָה",10:"עֲשָׂרָה",
+    11:"אַחַד עָשָׂר",12:"שְׁנֵים עָשָׂר",13:"שְׁלֹשָׁה עָשָׂר",14:"אַרְבָּעָה עָשָׂר",15:"חֲמִשָּׁה עָשָׂר",16:"שִׁשָּׁה עָשָׂר",17:"שִׁבְעָה עָשָׂר",18:"שְׁמוֹנָה עָשָׂר",19:"תִּשְׁעָה עָשָׂר",20:"עֶשְׂרִים"};
+  function omerCard(n){ if(OMER_CARD[n]) return OMER_CARD[n]; const u=OMER_CARD[n%10];
+    if(n<30) return u+" וְעֶשְׂרִים"; if(n===30) return "שְׁלֹשִׁים"; if(n<40) return u+" וּשְׁלֹשִׁים"; if(n===40) return "אַרְבָּעִים"; return u+" וְאַרְבָּעִים"; }
+  function omerPhrase(day){
+    let base;
+    if(day===1) base="יוֹם אֶחָד";                 // יום אחד (noun first)
+    else if(day===2) base="שְׁנֵי יָמִים";          // שני ימים (construct form)
+    else base=omerCard(day)+" "+((day>10)?"יוֹם":"יָמִים");
+    if(day<7) return "הַיּוֹם "+base+" לָעֹמֶר";
+    const w=Math.floor(day/7), r=day%7;
+    const weeks=["","שָׁבוּעַ אֶחָד","שְׁנֵי שָׁבוּעוֹת","שְׁלֹשָׁה שָׁבוּעוֹת","אַרְבָּעָה שָׁבוּעוֹת","חֲמִשָּׁה שָׁבוּעוֹת","שִׁשָּׁה שָׁבוּעוֹת","שִׁבְעָה שָׁבוּעוֹת"][w];
+    const dayT=["","יוֹם אֶחָד","שְׁנֵי יָמִים","שְׁלֹשָׁה יָמִים","אַרְבָּעָה יָמִים","חֲמִשָּׁה יָמִים","שִׁשָּׁה יָמִים"][r];
+    return "הַיּוֹם "+base+" לָעֹמֶר, שֶׁהֵם "+(r? weeks+" וְ"+dayT : weeks); }
+  // Omer day for now; after sunset it advances to tonight's count.
+  function omerInfo(now){ try{
+      let d=new Date(now); const ss=safe(()=>calFor(now).getSunset());
+      if(ss && now.getTime()>=ss.getTime()){ d.setDate(d.getDate()+1); }
+      const day=jewishCalFor(d).getDayOfOmer();
+      if(!(day>=1&&day<=49)) return null;
+      return { day, phrase:omerPhrase(day) };
+    }catch(e){ return null; } }
+  function renderOmer(now){ const o=omerInfo(now); if(!o) return;
+    $("omerBig").innerHTML=`<div class="ne-label">ספירת העומר</div><div class="ne-name">היום ${o.day} לעומר</div>`;
+    $("omerPhrase").textContent=o.phrase; }
+
+  /* ---------- Molad announcement for שבת מברכין (next month's molad) ---------- */
+  function moladAnnounce(sat){ try{
+      const d=new Date(sat); d.setDate(d.getDate()+9);   // into the upcoming (blessed) month
+      const m=jewishCalFor(d).getMolad();
+      const greg=new Date(m.getGregorianYear(),m.getGregorianMonth(),m.getGregorianDayOfMonth());
+      const dn=["יום א׳","יום ב׳","יום ג׳","יום ד׳","יום ה׳","יום ו׳",'מוצ"ש'][greg.getDay()];
+      const hh=String(m.getMoladHours()).padStart(2,"0"), mm=String(m.getMoladMinutes()).padStart(2,"0");
+      return `המולד: ${dn} ${hh}:${mm} ו-${m.getMoladChalakim()} חלקים`;
+    }catch(e){ return ""; } }
+
   function renderChagScreen(now){
     const d=chagData(); if(!d) return;
     $("chagDayTitle").textContent = d.name || "יום החג";
@@ -833,8 +893,8 @@ const CONFIG = {
     setHidden("commDvarCard", !(dv&&dv.text));
   }
 
-  const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, fast:renderFast, chag:renderChagScreen, community:renderCommunity };
-  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", fast:"screen-fast", chag:"screen-chag", community:"screen-community" };
+  const RENDER={ prayers:renderPrayers, zmanim:renderZmanim, shiurim:renderShiurim, fast:renderFast, omer:renderOmer, chag:renderChagScreen, community:renderCommunity };
+  const SCREEN_EL={ prayers:"screen-prayers", zmanim:"screen-zmanim", shiurim:"screen-shiurim", fast:"screen-fast", omer:"screen-omer", chag:"screen-chag", community:"screen-community" };
 
   function showScreen(name){
     const now=new Date();
@@ -856,6 +916,7 @@ const CONFIG = {
     if(name==="community"){ return getAnnouncements().length>0 || getMazal().length>0 || !!(DATA.dvar&&DATA.dvar.length); }
     if(name==="chag"){ return chagImminent(new Date()); }   // only when a Yom Tov / special day is near
     if(name==="fast"){ return !!fastInfo(new Date()); }     // only on a fast day (or the day before)
+    if(name==="omer"){ return !!omerInfo(new Date()); }     // only during ספירת העומר
     if(name==="shiurim"){ return getShiurim().length>0; }
     return true;   // prayers / zmanim always have core data
   }
@@ -876,6 +937,7 @@ const CONFIG = {
     const active=document.querySelector(".screen.active");
     if(active&&active.id==="screen-prayers") renderPrayers(now);
     else if(active&&active.id==="screen-fast") renderFast(now);
+    else if(active&&active.id==="screen-omer") renderOmer(now);
     else if(active&&active.id==="screen-chag") renderChagScreen(now);
     requestAnimationFrame(fitActive);
   }
