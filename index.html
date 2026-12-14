@@ -72,6 +72,7 @@
   .ribbon .parsha-date{color:var(--muted);font-weight:500;font-size:clamp(.78rem,1.1vw,1.2rem);direction:rtl;}
   .ribbon .parsha-date:empty{display:none;}
   .ribbon .tag{font-weight:700;background:rgba(245,239,226,.08);border:1px solid var(--line);padding:.2em .8em;border-radius:999px;font-size:clamp(.82rem,1.2vw,1.3rem);}
+  .special-days{display:contents;}
   .ribbon .tag[hidden]{display:none;}
 
   /* ---------------- Stage / screens (crossfade) ---------------- */
@@ -339,7 +340,7 @@ const CONFIG = {
     <span class="parsha-date" id="parshaDate"></span>
     <span class="tag" id="mevarchin" hidden>שבת מברכין</span>
     <span class="tag tag--molad" id="moladInfo" hidden></span>
-    <span class="tag" id="specialDay" hidden></span>
+    <span id="specialDays" class="special-days"></span>
     <svg class="orn orn-flip" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H30M30 12q4-7 8-9q-2 5-8 9q6 4 8 9q-4-2-8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
   </div>
   <div class="stale-warn" id="staleWarn" hidden>⚠ נתוני הגיליון לא נטענו — ייתכן שהתצוגה אינה מעודכנת</div>
@@ -783,10 +784,14 @@ const CONFIG = {
       if(mol){ molEl.textContent=mol; molEl.hidden=false; } else molEl.hidden=true;
       const specials=[]; try{ const jcn=jewishCalFor(now);
         const yt=hdf.formatYomTov?hdf.formatYomTov(jcn):""; if(yt) specials.push(yt);
-        if(typeof jcn.isRoshChodesh==="function"&&jcn.isRoshChodesh()&&!/ראש חודש/.test(yt)) specials.push("ראש חודש");
+        if(typeof jcn.isRoshChodesh==="function"&&jcn.isRoshChodesh()&&!/ראש חודש/.test(yt)){
+          // name the month being inaugurated (on the 30th it's next month, resolved via tomorrow's date)
+          let rcJc=jcn; try{ if(jcn.getJewishDayOfMonth()===30) rcJc=jewishCalFor(new Date(now.getTime()+86400000)); }catch(e){}
+          let mon=""; try{ mon=hdf.formatMonth(rcJc)||""; }catch(e){}
+          specials.push(mon ? ("ראש חודש "+mon) : "ראש חודש");
+        }
       }catch(e){}
-      const special=specials.join(" · ");
-      const el=$("specialDay"); if(special){el.textContent=special;el.hidden=false;} else el.hidden=true;
+      const cont=$("specialDays"); if(cont) cont.innerHTML=specials.map(s=>`<span class="tag">${s}</span>`).join("");
     }catch(e){ $("hebrewDate").textContent="—"; }
   }
   // Shabbat Mevarchin: a Rosh Chodesh falls in the 6 days after the coming Shabbat
