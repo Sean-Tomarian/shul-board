@@ -266,8 +266,6 @@ const CONFIG = {
   everydaySheetUrl:         "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=2&sheet=Everyday",
   // טאב "Overrides" (לוח שבת — ערך סופי בעמודה B). מקור יחיד ללוח השבת. ריק = חישוב/ברירת מחדל.
   overridesSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=863959084&single=true&output=csv",
-  // טאב "Chag" (לוח חג/יו"ט — החג הקרוב, ערך סופי בעמודה B). מוצג כשהחג בטווח הקרוב. ריק = ללא מסך חג.
-  chagSheetUrl:             "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=1&sheet=Chag",
   shiurimSheetUrl:          "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1642831187&single=true&output=csv",
   dvarTorahSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=5732209&single=true&output=csv",
   announcementsSheetUrl:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=443688977&single=true&output=csv",
@@ -587,54 +585,53 @@ const CONFIG = {
   }
   const ov = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
 
-  // ---- Chag tab (next Yom Tov / special day; label -> column-B value) ----
-  let CHAG=null;  // Map normKey(label) -> value
-  function buildChag(rows){
-    if(!rows||!rows.length){ CHAG=null; return; }
-    const m=new Map();
-    rows.forEach(r=>{ const label=(r[0]||"").trim();
-      if(!label || /^—.*—$/.test(label)) return;        // skip section dividers
-      m.set(normKey(label), r[1]!==undefined?r[1]:""); });
-    CHAG=m.size?m:null;
+  // ---- Chag (Yom Tov) — detected from the calendar; tefila times from the Overrides "— חג —" section;
+  //      candle-lighting & tzet computed luach-style (sunset ∓ offset), overridable in Overrides. No Chag tab. ----
+  function nextChag(now){
+    // Next Yom Tov assur bemelacha, from today within the window; {date, erevDate, name} or null.
+    const win=(Number(CONFIG.chagWithinDays)||2)+1;
+    try{
+      for(let i=0;i<=win;i++){
+        const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+        const jc=jewishCalFor(d);
+        if(jc.isYomTovAssurBemelacha && jc.isYomTovAssurBemelacha()){
+          const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
+          let name="יום טוב"; try{ name=hdf.formatYomTov(jc)||name; }catch(e){}
+          const erevDate=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);
+          return { date:d, erevDate, name };
+        }
+      }
+    }catch(e){}
+    return null;
   }
-  const cg = label => CHAG ? cleanTime(CHAG.get(normKey(label))||"") : "";
-  const cgRaw = label => CHAG ? String(CHAG.get(normKey(label))||"").trim() : "";
-  function chagDateObj(){
-    const s=cgRaw("לאיזו חג"); if(!s) return null;
-    // gviz may give "20/12/2026" (formatted) or an ISO/Date-parseable string
-    const iso=dmyToIso(s); const d=iso?new Date(iso+"T00:00:00"):new Date(s);
-    return isNaN(d) ? null : d;
-  }
-  function chagData(){
-    if(!CHAG) return null;
-    const name=cgRaw("שם החג"); if(!name) return null;
-    const mk=(label,big)=>{ const v=cg(label); return v?{name:label,val:v,big:!!big}:null; };
-    const erev=[mk("הדלקת נרות",true),mk("מנחה ערב חג"),mk("ערבית ליל חג")].filter(Boolean);
-    const day=[mk("שחרית"),mk("מוסף"),mk("מנחה"),mk("ערבית מוצאי חג"),mk("צאת החג",true)].filter(Boolean);
-    return { name, erev, day, note:cgRaw("הערה"), hebDate:cgRaw("תאריך עברי"), date:chagDateObj() };
+  function chagData(now){
+    now = now || nowClock();
+    const c=nextChag(now); if(!c) return null;
+    // Candle-lighting (erev) & tzet (motzaei): luach-style, Overrides may override.
+    let cand=safe(()=>calFor(c.erevDate).getSunset()); if(cand) cand=new Date(cand.getTime()-CONFIG.candleOffsetMinutes*60000);
+    const candleVal=ov("הדלקת נרות חג")||fmtTime(cand);
+    const tzVal=ov("צאת החג")||fmtTime(safe(()=>calFor(c.date).getTzais()));
+    const mk=(label,val,big)=>{ const v=(val||"").trim(); return v?{name:label,val:v,big:!!big}:null; };
+    const erev=[mk("הדלקת נרות",candleVal,true),mk("מנחה ערב חג",ov("מנחה ערב חג")),mk("ערבית ליל חג",ov("ערבית ליל חג"))].filter(Boolean);
+    const day=[mk("שחרית",ov("שחרית חג")),mk("מוסף",ov("מוסף חג")),mk("מנחה",ov("מנחה חג")),mk("ערבית מוצאי חג",ov("ערבית מוצאי חג")),mk("צאת החג",tzVal,true)].filter(Boolean);
+    let hebDate=""; try{ const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true); hebDate=hdf.format(jewishCalFor(c.date)); }catch(e){}
+    return { name:c.name, erev, day, note:ov("הערת חג"), hebDate, date:c.date };
   }
   function chagImminent(now){
-    const d=chagData(); if(!d||!d.date) return false;
-    // A fast (other than Yom Kippur) is not a chag — it has its own fast screen, so don't show it here.
-    try{ const jc=jewishCalFor(d.date);
-      if(jc.isTaanis&&jc.isTaanis()){ const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
-        if(!/כיפור/.test(hdf.formatYomTov(jc))) return false; } }catch(e){}
-    const a=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    const b=new Date(d.date.getFullYear(),d.date.getMonth(),d.date.getDate());
-    const days=Math.round((b-a)/86400000);
-    return days>=0 && days<=(Number(CONFIG.chagWithinDays)||2) && (d.erev.length||d.day.length||d.note);
+    // nextChag only returns Yom Tov assur bemelacha, so fasts never reach this screen.
+    const d=chagData(now); if(!d||!d.date) return false;
+    return !!(d.erev.length||d.day.length||d.note);
   }
 
   async function loadAll(){
-    const [t,sh,dv,an,mz,ed,ovr,chg]=await Promise.all([
+    const [t,sh,dv,an,mz,ed,ovr]=await Promise.all([
       fetchRows(CONFIG.timesSheetCsvUrl), fetchRows(CONFIG.shiurimSheetUrl),
       fetchRows(CONFIG.dvarTorahSheetUrl), fetchRows(CONFIG.announcementsSheetUrl),
       fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
-      fetchRows(CONFIG.overridesSheetUrl), fetchRows(CONFIG.chagSheetUrl),
+      fetchRows(CONFIG.overridesSheetUrl),
     ]);
     buildEveryday(ed);   // per-day luach
-    buildOverrides(ovr); // Shabbat panel single source
-    buildChag(chg);      // next Yom Tov / special day
+    buildOverrides(ovr); // Shabbat panel + chag/fast overrides
     // times
     if(t){ const m=new Map();
       t.slice(1).forEach(r=>{ const k=hebNorm(r[2]); if(!k) return;
@@ -949,9 +946,7 @@ const CONFIG = {
           return { date:d, name, isToday:i===0, isTishaBav:/באב/.test(name) }; } }
     }catch(e){} return null; }
   // Fast-day Mincha: prefer the Chag-sheet מנחה (gabbai's manual time for this fast), then Overrides "מנחה צום".
-  function fastMincha(now){ const f=fastInfo(now); if(!f) return "";
-    try{ const cd=chagData(); if(cd&&cd.date&&isoOf(cd.date)===isoOf(f.date)){ const m=cg("מנחה"); if(m) return m; } }catch(e){}
-    return ov("מנחה צום")||""; }
+  function fastMincha(now){ const f=fastInfo(now); if(!f) return ""; return ov("מנחה צום")||""; }
   // Weekday Mincha, overridden on a fast day by the fast's Mincha.
   function minchaResolved(now){ const f=fastInfo(now); if(f&&f.isToday){ const fm=fastMincha(now); if(fm) return fm; }
     return ov("מנחה וערבית א׳–ה׳")||weekdayMincha(now); }
@@ -1090,7 +1085,7 @@ const CONFIG = {
     }catch(e){ return ""; } }
 
   function renderChagScreen(now){
-    const d=chagData(); if(!d) return;
+    const d=chagData(now); if(!d) return;
     $("chagDayTitle").textContent = d.name || "יום החג";
     const active = d.date && d.date.getFullYear()===now.getFullYear() && d.date.getMonth()===now.getMonth() && d.date.getDate()===now.getDate();
     renderRows($("chErev"),markPast(d.erev,now,active));
