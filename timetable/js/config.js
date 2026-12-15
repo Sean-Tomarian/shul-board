@@ -19,6 +19,9 @@ window.TT = window.TT || {};
    No credentials are ever stored here.
    --------------------------------------------------------------------- */
 TT.SHEET_CONFIG = {
+  // Compute the daily luach in-browser (KosherJava + Yalkut Yosef engine) instead of
+  // reading the Everyday tab. Set to false to fall back to the Everyday Google-Sheet tab.
+  useComputed: true,
   spreadsheetId: "1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs",
   sheetName: "Everyday",
   headerRows: 2,          // row 1 = offsets (0:25:00…), row 2 = column names
