@@ -983,12 +983,12 @@ const CONFIG = {
 
   // Fast days (תענית) — auto-detected from the Hebrew calendar; shown today or the day before.
   function fastInfo(now){ try{
-      for(let i=0;i<=1;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
+      for(let i=0;i<=2;i++){ const d=new Date(now); d.setDate(now.getDate()+i);   // today + up to 2 days ahead (advance notice)
         const jc=jewishCalFor(d);
         if(jc.isTaanis&&jc.isTaanis()){
           const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true);
           const name=hdf.formatYomTov(jc); if(/כיפור/.test(name)) continue;   // Yom Kippur shows as Yom Tov
-          return { date:d, name, isToday:i===0, isTishaBav:/באב/.test(name) }; } }
+          return { date:d, name, isToday:i===0, daysAway:i, isTishaBav:/באב/.test(name) }; } }
     }catch(e){} return null; }
   // Fast-day Mincha: prefer the Chag-sheet מנחה (gabbai's manual time for this fast), then Overrides "מנחה צום".
   function fastMincha(now){ const f=fastInfo(now); if(!f) return ""; return ov("מנחה צום")||""; }
@@ -1008,7 +1008,7 @@ const CONFIG = {
     const fm=fastMincha(now)||weekdayMincha(now); if(fm) rows.push({name:"מנחה",val:fm,big:true});
     const tz=everydayCol(er,"צאת הכוכבים"); if(tz) rows.push({name:"סיום הצום (צאת הכוכבים)",val:tz,big:true});
     renderRows($("fastRows"),markPast(rows,now,f.isToday));
-    $("fastNext").innerHTML=`<div class="ne-label">${f.isToday?"היום":"מחר"}</div><div class="ne-name">${f.name}</div>`;
+    $("fastNext").innerHTML=`<div class="ne-label">${["היום","מחר","בעוד יומיים"][f.daysAway]||"בקרוב"}</div><div class="ne-name">${f.name}</div>`;
   }
 
   /* ---------- ספירת העומר (ported from the Siddur app's OmerCount) ---------- */
