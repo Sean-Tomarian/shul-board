@@ -108,6 +108,12 @@ TT.SheetProvider = (function () {
    * @returns {rows, source:{kind,label}, fetchedAt, fromCache, error?}
    */
   async function load(cfg, overrideUrl) {
+    // Computed luach (KosherJava + Yalkut Yosef) replaces ONLY the Everyday tab, unless a manual
+    // CSV is given. The Overrides/Chag/שיעורים loaders reuse SHEET_CONFIG (inheriting useComputed)
+    // but set their own sheetName, so they must still hit their real tab.
+    if (cfg.useComputed && cfg.sheetName === "Everyday" && !overrideUrl && window.TT && TT.ComputedProvider) {
+      return TT.ComputedProvider.load(cfg);
+    }
     const source = overrideUrl ? { kind: "csv", url: overrideUrl } : describeSource(cfg);
     if (!source) throw new Error("לא הוגדר מקור נתונים ב-SHEET_CONFIG");
     try {
