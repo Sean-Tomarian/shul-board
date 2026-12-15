@@ -100,6 +100,7 @@ TT.OVERRIDES_CONFIG = {
     "שחרית א׳–ה׳":       "weekday.shacharitWeekday",
     "שחרית יום ו׳":      "weekday.shacharitFriday",
     "מנחה וערבית א׳–ה׳": "weekday.minchaMaariv",
+    "מנחה צום":          "weekday.minchaTzom",
     // Dedications (free text; blank = not shown)
     "הקדשת הקידוש":      "sponsors.kiddush",
     "הקדשת סעודה שלישית": "sponsors.seudah"
@@ -205,7 +206,8 @@ TT.SHUL_CONFIG = {
     { key: "kiddush",    section: "shabbat", label: "קידוש קהילתי",   time: "10:30" },
 
     { key: "shacharitWeekday", section: "weekday", label: "שחרית ימים א׳–ה׳", text: "07:00" },   // text field: a time, optionally with a note, e.g. "07:00 (הודו)"
-    { key: "shacharitFriday",  section: "weekday", label: "שחרית יום ו׳",      time: "07:30" }
+    { key: "shacharitFriday",  section: "weekday", label: "שחרית יום ו׳",      time: "07:30" },
+    { key: "minchaTzom",       section: "weekday", label: "מנחה צום",           time: "" }
   ],
 
   /* Font and color choices offered next to the free-text boxes
