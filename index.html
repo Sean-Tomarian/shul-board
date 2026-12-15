@@ -262,7 +262,10 @@ const CONFIG = {
   //   הערה: טקסט ארוך מהמומלץ יוקטן אוטומטית כדי להיכנס (לא ייחתך), אך ייראה קטן יותר.
   //   שיעורים ממוינים אוטומטית לפי יום ואז שעה — אפשר פשוט להוסיף שורות בסוף.
   timesSheetCsvUrl:         "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=1809717429&single=true&output=csv",
-  // טאב "Everyday" (לוח יומי מלא) — זמני היום נקראים ממנו לפי התאריך. ריק = חישוב מקומי.
+  // זמני היום מחושבים מקומית (KosherJava + מנוע ילקוט יוסף, zmanim.js) במקום טאב Everyday.
+  // false = קריאה מטאב Everyday (גיבוי/חזרה לאחור).
+  useComputedLuach: true,
+  // טאב "Everyday" (לוח יומי מלא) — נקרא רק כאשר useComputedLuach=false.
   everydaySheetUrl:         "https://docs.google.com/spreadsheets/d/1mdpc_XMw6abOUGrbBREKzsml_WmRHy3PcZygxeHtBQs/gviz/tq?tqx=out:csv&headers=2&sheet=Everyday",
   // טאב "Overrides" (לוח שבת — ערך סופי בעמודה B). מקור יחיד ללוח השבת. ריק = חישוב/ברירת מחדל.
   overridesSheetUrl:        "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFNYAMkQbz0U57lsLPQFwW6gw63A1zODvyGUH2ADjQJF4duh-Q7RjweaXjlMLqCnEopHcLoq2URCAE/pub?gid=863959084&single=true&output=csv",
@@ -466,6 +469,7 @@ const CONFIG = {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/kosher-zmanim@0.9.0/dist/kosher-zmanim.min.js"></script>
+<script src="timetable/js/zmanim.js?v=2026121501"></script>
 <script>
 (function(){
   const KZ = window.KosherZmanim;
@@ -549,10 +553,48 @@ const CONFIG = {
     if(di<0){ EVERYDAY=null; return; }
     const m=new Map();
     rows.slice(1).forEach(r=>{ const iso=dmyToIso(r[di]); if(!iso) return;
-      const o={}; hdr.forEach((h,i)=>{ o[h]=r[i]; }); m.set(iso,o); });
+      const o={}; hdr.forEach((h,i)=>{ o[h]=r[i]; }); o.__raw=r; m.set(iso,o); });
     EVERYDAY=m.size?m:null;
   }
+  // Compute the full daily luach in-memory (KosherJava + Yalkut Yosef engine, zmanim.js) in the
+  // exact Everyday-tab schema, so no yearly Everyday upload is needed. Column order matches the
+  // real tab (candle=4, שקיעה=17, צאת שבת=18, צאת הכוכבים=19, ר״ת=20, מנחה יום חול=21).
+  function computeEverydayRows(){
+    if(!window.YZmanim) return null;
+    const cfg={ lat:CONFIG.latitude, lng:CONFIG.longitude, elevation:CONFIG.elevation,
+      timeZone:CONFIG.timeZone, useElevation:true, candleOffsetMin:Number(CONFIG.candleOffsetMinutes)||20 };
+    const HEADER=["Date","Hebrew Date","יום","הדלקת נרות","Parasha/Holiday","זריחה","עלות השחר",
+      "טלית ותפילין","ק״ש מג״א","ק״ש גר״א","תפילה מג״א","תפילה גר״א","חצות היום","מנחה גדולה",
+      "מנחה קטנה","פלג המנחה","שקיעה","צאת שבת","צאת הכוכבים","ר״ת","מנחה יום חול","שיעור שבת",
+      "מנחה יום שבת","סעודה שלישית","שיר השירים","Sponsorship"];
+    const DAYHE=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+    const mins=t=>{ const m=/^(\d{1,2}):(\d{2})/.exec(fmtTime(t)||""); return m?(+m[1])*60+(+m[2]):null; };
+    const mr5=m=>Math.round(m/5)*5, toHM=m=>m==null?"":String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+    const rows=[HEADER];
+    const start=new Date(); start.setDate(start.getDate()-7);
+    const end=new Date();   end.setDate(end.getDate()+400);
+    for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+      const day=new Date(d), dow=day.getDay(), z=YZmanim.zmanim(day,cfg), r=new Array(26).fill("");
+      r[0]=day.getDate()+"/"+(day.getMonth()+1)+"/"+String(day.getFullYear()).slice(-2);
+      r[2]=DAYHE[dow];
+      if(z){
+        r[3]=fmtTime(z.candle); r[5]=fmtTime(z.netz); r[6]=fmtTime(z.alos); r[7]=fmtTime(z.talit);
+        r[8]=fmtTime(z.shmaMga); r[9]=fmtTime(z.shmaGra); r[10]=fmtTime(z.tfilaMga); r[11]=fmtTime(z.tfilaGra);
+        r[12]=fmtTime(z.chatzot); r[13]=fmtTime(z.minchaGedola); r[14]=fmtTime(z.minchaKetana); r[15]=fmtTime(z.plag);
+        r[16]=fmtTime(z.shkia); r[17]=fmtTime(z.motzaei); r[18]=fmtTime(z.tzeis); r[19]=fmtTime(z.rt);
+        const shkiaM=mins(z.shkia), motzM=mins(z.motzaei), candleM=mins(z.candle);
+        if(shkiaM!=null) r[20]=toHM(mr5(shkiaM-15));                                 // מנחה יום חול
+        if(motzM!=null){ const seuda=mr5(motzM-50); r[23]=toHM(seuda); r[22]=toHM(seuda-25); r[21]=toHM(seuda-85); } // סעודה/מנחה שבת/שיעור
+        if(candleM!=null) r[24]=toHM(mr5(candleM-15));                               // שיר השירים
+      }
+      rows.push(r);
+    }
+    return rows;
+  }
   const everydayRow = now => EVERYDAY ? (EVERYDAY.get(isoOf(now))||null) : null;
+  // Everyday cell by 1-based sheet column (A=1), matching the Overrides INDEX formulas (candle=4, motzaei=18, ר"ת=20).
+  function everydayCell(d, col1){ const o=EVERYDAY?EVERYDAY.get(isoOf(d)):null; if(!o||!o.__raw) return "";
+    const t=cleanTime(o.__raw[col1-1]); return (t&&!/^0{1,2}:00/.test(t))?t:""; }
   // Value of an Everyday column, matching merged gviz headers ("0:15:00 מנחה יום חול") by suffix.
   function everydayCol(er,name){ if(!er) return ""; const want=normKey(name);
     let v=er[want]; if(v===undefined){ const k=Object.keys(er).find(x=>x.endsWith(want)); v=k?er[k]:undefined; }
@@ -607,15 +649,17 @@ const CONFIG = {
   function chagData(now){
     now = now || nowClock();
     const c=nextChag(now); if(!c) return null;
-    // Candle-lighting (erev) & tzet (motzaei): luach-style, Overrides may override.
+    // Each value: col-C override → Everyday luach (same columns as Shabbat) → calendar computation.
     let cand=safe(()=>calFor(c.erevDate).getSunset()); if(cand) cand=new Date(cand.getTime()-CONFIG.candleOffsetMinutes*60000);
-    const candleVal=ov("הדלקת נרות חג")||fmtTime(cand);
-    const tzVal=ov("צאת החג")||fmtTime(safe(()=>calFor(c.date).getTzais()));
+    const daySunset=safe(()=>calFor(c.date).getSunset());
+    const candleVal =ov("הדלקת נרות חג")||everydayCell(c.erevDate,4)||fmtTime(cand);
+    const motzaeiVal=ov("מוצאי חג")     ||everydayCell(c.date,18)   ||fmtTime(safe(()=>calFor(c.date).getTzais()));
+    const rtVal     =ov("רבינו תם חג")  ||everydayCell(c.date,20)   ||(daySunset?fmtTime(new Date(daySunset.getTime()+72*60000)):"");
     const mk=(label,val,big)=>{ const v=(val||"").trim(); return v?{name:label,val:v,big:!!big}:null; };
-    const erev=[mk("הדלקת נרות",candleVal,true),mk("מנחה ערב חג",ov("מנחה ערב חג")),mk("ערבית ליל חג",ov("ערבית ליל חג"))].filter(Boolean);
-    const day=[mk("שחרית",ov("שחרית חג")),mk("מוסף",ov("מוסף חג")),mk("מנחה",ov("מנחה חג")),mk("ערבית מוצאי חג",ov("ערבית מוצאי חג")),mk("צאת החג",tzVal,true)].filter(Boolean);
+    const erev=[mk("הדלקת נרות + מנחה",candleVal,true)].filter(Boolean);
+    const day=[mk("שחרית",ov("שחרית חג")),mk("מנחה",ov("מנחה חג")),mk("מוצאי חג",motzaeiVal,true),mk('ר"ת',rtVal)].filter(Boolean);
     let hebDate=""; try{ const hdf=new KZ.HebrewDateFormatter(); hdf.setHebrewFormat(true); hebDate=hdf.format(jewishCalFor(c.date)); }catch(e){}
-    return { name:c.name, erev, day, note:ov("הערת חג"), hebDate, date:c.date };
+    return { name:c.name, erev, day, note:"", hebDate, date:c.date };
   }
   function chagImminent(now){
     // nextChag only returns Yom Tov assur bemelacha, so fasts never reach this screen.
@@ -630,7 +674,8 @@ const CONFIG = {
       fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
       fetchRows(CONFIG.overridesSheetUrl),
     ]);
-    buildEveryday(ed);   // per-day luach
+    if(CONFIG.useComputedLuach && window.YZmanim) buildEveryday(computeEverydayRows());  // computed luach
+    else buildEveryday(ed);   // per-day luach (Everyday tab)
     buildOverrides(ovr); // Shabbat panel + chag/fast overrides
     // times
     if(t){ const m=new Map();
