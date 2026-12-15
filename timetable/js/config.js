@@ -207,7 +207,7 @@ TT.SHUL_CONFIG = {
 
     { key: "shacharitWeekday", section: "weekday", label: "שחרית ימים א׳–ה׳", text: "07:00" },   // text field: a time, optionally with a note, e.g. "07:00 (הודו)"
     { key: "shacharitFriday",  section: "weekday", label: "שחרית יום ו׳",      time: "07:30" },
-    { key: "minchaTzom",       section: "weekday", label: "מנחה צום",           time: "" }
+    { key: "minchaTzom",       section: "weekday", label: "מנחה צום (יום א׳)",   time: "" }
   ],
 
   /* Font and color choices offered next to the free-text boxes
