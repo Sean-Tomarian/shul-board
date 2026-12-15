@@ -948,8 +948,12 @@ const CONFIG = {
           const name=hdf.formatYomTov(jc); if(/כיפור/.test(name)) continue;   // Yom Kippur shows as Yom Tov
           return { date:d, name, isToday:i===0, isTishaBav:/באב/.test(name) }; } }
     }catch(e){} return null; }
-  // Weekday Mincha, overridden by the Overrides "מנחה צום" cell on a fast day.
-  function minchaResolved(now){ const f=fastInfo(now); if(f&&f.isToday){ const fm=ov("מנחה צום"); if(fm) return fm; }
+  // Fast-day Mincha: prefer the Chag-sheet מנחה (gabbai's manual time for this fast), then Overrides "מנחה צום".
+  function fastMincha(now){ const f=fastInfo(now); if(!f) return "";
+    try{ const cd=chagData(); if(cd&&cd.date&&isoOf(cd.date)===isoOf(f.date)){ const m=cg("מנחה"); if(m) return m; } }catch(e){}
+    return ov("מנחה צום")||""; }
+  // Weekday Mincha, overridden on a fast day by the fast's Mincha.
+  function minchaResolved(now){ const f=fastInfo(now); if(f&&f.isToday){ const fm=fastMincha(now); if(fm) return fm; }
     return ov("מנחה וערבית א׳–ה׳")||weekdayMincha(now); }
   // Screen 3c — fast day.
   function renderFast(now){ const f=fastInfo(now); if(!f) return;
@@ -961,7 +965,7 @@ const CONFIG = {
       if(sh) rows.push({name:"תחילת הצום (שקיעה)",val:sh}); }
     else { const al=everydayCol(er,"עלות השחר"); if(al) rows.push({name:"תחילת הצום (עלות השחר)",val:al}); }
     const sh2=ov("שחרית א׳–ה׳"); if(sh2) rows.push({name:"שחרית",val:sh2});
-    const fm=ov("מנחה צום")||weekdayMincha(now); if(fm) rows.push({name:"מנחה",val:fm,big:true});
+    const fm=fastMincha(now)||weekdayMincha(now); if(fm) rows.push({name:"מנחה",val:fm,big:true});
     const tz=everydayCol(er,"צאת הכוכבים"); if(tz) rows.push({name:"סיום הצום (צאת הכוכבים)",val:tz,big:true});
     renderRows($("fastRows"),markPast(rows,now,f.isToday));
     $("fastNext").innerHTML=`<div class="ne-label">${f.isToday?"היום":"מחר"}</div><div class="ne-name">${f.name}</div>`;
