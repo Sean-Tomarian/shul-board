@@ -41,7 +41,10 @@
     shiurim: { list: [], status: "loading" },
     overrides: { map: null, status: "loading" },   // Overrides tab (coming Shabbat only)
     chag: { map: null, status: "loading" },         // Chag tab (next Yom Tov / special day)
-    page: pickPage()     // 1 = Shabbat timetable, 2 = shiurim
+    page: pickPage(),    // 1 = Shabbat timetable, 2 = shiurim
+    event: pickEvent(),  // "none" | "fast" | "chag" — a standalone fast/chag poster
+    events: { fast: null, chag: null },   // detected upcoming events
+    eventRm: null        // last event render model (for export filename)
   };
 
   const usedPaths = new Set();
@@ -64,6 +67,16 @@
     let saved = null;
     try { saved = localStorage.getItem("tt.page"); } catch (e) { /* storage unavailable */ }
     return (fromUrl || saved) === "2" ? 2 : 1;
+  }
+  function pickEvent() {
+    const v = (new URLSearchParams(location.search).get("event") || "").toLowerCase();
+    return (v === "fast" || v === "chag") ? v : "none";
+  }
+  /** detection "today" — real today, or ?sim=YYYY-MM-DD for testing */
+  function eventToday() {
+    const s = params.get("sim");
+    if (s) { const d = new Date(s + "T00:00:00"); if (!isNaN(d)) return d; }
+    return new Date();
   }
   const isReadOnly = path => state.current.sources[path] === "sheet" && state.current.types[path] === "text" && !usedPaths.has(path);
 
@@ -113,7 +126,8 @@
       state.overrides = { map: null, status: "error" };
       if (el) el.textContent = "לשונית Overrides: לא ניתן לטעון";
     }
-    if (state.current) { renderPoster(); renderFields(); }
+    if (state.event !== "none") renderPoster();        // event poster reads the Overrides map directly
+    else if (state.current) { renderPoster(); renderFields(); }
   }
 
   /** the coming Shabbat — the one the Overrides tab is maintained for */
@@ -205,6 +219,7 @@
   }
 
   function renderPoster() {
+    if (state.event !== "none") { renderEventPoster(); return; }
     compute();
     const renderModel = pageModel(state.page);
     Renderer.render($("#posterHost"), renderModel, state.format);
@@ -212,6 +227,44 @@
     fitPoster();
     const parasha = state.current.final.header.parasha || state.date;
     document.title = (state.page === 2 ? "לוח שיעורים · " : "לוח זמנים · ") + parasha;
+  }
+
+  /* ---------------- event poster (standalone fast / chag) ---------------- */
+  function detectEvents() {
+    if (!TT.EventPoster || !window.KosherZmanim || !window.YZmanim) return;
+    try { state.events = TT.EventPoster.detect(eventToday()); } catch (e) { console.error(e); state.events = { fast: null, chag: null }; }
+    updateEventButtons();
+  }
+  function renderEventPoster() {
+    const ev = state.events[state.event];
+    const host = $("#posterHost"), msg = $("#stageMessage");
+    if (!ev) {
+      host.innerHTML = "";
+      msg.textContent = state.event === "fast" ? "אין צום קרוב ב-30 הימים הקרובים." : "אין חג קרוב ב-30 הימים הקרובים.";
+      msg.hidden = false;
+      state.eventRm = null;
+      document.title = "לוח אירוע";
+      return;
+    }
+    const rm = TT.EventPoster.renderModel(ev, SHUL_CONFIG, state.overrides.map, state.topImage);
+    state.eventRm = rm;
+    Renderer.render(host, rm, state.format);
+    msg.hidden = true;
+    fitPoster();
+    document.title = "לוח אירוע · " + rm.eventName;
+  }
+  function updateEventButtons() {
+    const f = $('[data-event="fast"]'), c = $('[data-event="chag"]');
+    if (f) f.disabled = !state.events.fast;
+    if (c) c.disabled = !state.events.chag;
+    document.querySelectorAll("[data-event]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.event === state.event)));
+  }
+  function setEvent(ev) {
+    state.event = (ev === "fast" || ev === "chag") ? ev : "none";
+    updateEventButtons();
+    document.body.classList.toggle("mode-event", state.event !== "none");
+    syncUrl();
+    renderPoster();
   }
 
   function selectDate(date) {
@@ -299,6 +352,7 @@
   }
 
   function renderWeekInfo() {
+    if (!state.current) return;   // event mode skips the week pipeline
     const w = state.current.week;
     const part = (name, date, found, row) => found
       ? `<span class="ok">${name} ${Dates.display(date)} <small>(שורה ${row})</small></span>`
@@ -548,15 +602,23 @@
   }
 
   /** print / PDF: both pages, each on its own A4 sheet */
+  /** base file / document name for the current poster (Shabbat page, shiurim page, or an event) */
+  function posterBaseName() {
+    if (state.event !== "none") return "לוח אירוע - " + ((state.eventRm ? state.eventRm.eventName : "אירוע").replace(/[\\/:*?"<>|]/g, ""));
+    const title = ((state.current && state.current.final.header.parasha) || "שבת").replace(/[\\/:*?"<>|]/g, "");
+    return (state.page === 2 ? "לוח שיעורים - " : "לוח זמנים - ") + title;
+  }
+
   function printPoster(asPdf) {
     const old = document.title;
     const alt = $("#posterAlt");
-    if (alt && SHIURIM_CONFIG && SHIURIM_CONFIG.enabled) Renderer.render(alt, pageModel(state.page === 2 ? 1 : 2), state.format);
+    // event mode is a single poster — no second page
+    if (alt && state.event === "none" && SHIURIM_CONFIG && SHIURIM_CONFIG.enabled) Renderer.render(alt, pageModel(state.page === 2 ? 1 : 2), state.format);
+    else if (alt) alt.innerHTML = "";
     if (alt) alt.dataset.order = state.page === 2 ? "first" : "second";
     if (asPdf) {
-      const title = (state.current.final.header.parasha || "שבת").replace(/[\\/:*?"<>|]/g, "");
-      document.title = "לוח זמנים - " + title + " - " + state.date;
-      toast("בחלון ההדפסה בחרו ביעד „שמירה כ-PDF” (Save as PDF) — שני הדפים יודפסו");
+      document.title = posterBaseName() + (state.event === "none" ? " - " + state.date : "");
+      toast(state.event === "none" ? "בחלון ההדפסה בחרו ביעד „שמירה כ-PDF” (Save as PDF) — שני הדפים יודפסו" : "בחלון ההדפסה בחרו ביעד „שמירה כ-PDF”");
     }
     setTimeout(() => {
       window.print();
@@ -571,6 +633,7 @@
     if (state.mode === "display") p.set("mode", "display"); else p.delete("mode");
     if (state.format !== "a4") p.set("fmt", state.format); else p.delete("fmt");
     if (state.page === 2) p.set("page", "2"); else p.delete("page");
+    if (state.event !== "none") p.set("event", state.event); else p.delete("event");
     try { history.replaceState(null, "", location.pathname + "?" + p.toString()); } catch (e) { /* not allowed for some local files */ }
   }
 
@@ -693,8 +756,7 @@
     try {
       const url = await makeWhatsAppPng();
       const a = document.createElement("a");
-      const title = (state.current.final.header.parasha || "שבת").replace(/[\\/:*?"<>|]/g, "");
-      a.download = (state.page === 2 ? "לוח שיעורים - " : "לוח זמנים - ") + title + " - " + state.date + ".png";
+      a.download = posterBaseName() + (state.event === "none" ? " - " + state.date : "") + ".png";
       a.href = url; a.click();
       toast("התמונה נשמרה בתיקיית ההורדות. בוואטסאפ צרפו אותה כתמונה וסמנו HD");
     } catch (e) {
@@ -721,6 +783,7 @@
     $("#weekDate").addEventListener("change", e => e.target.value && selectDate(e.target.value));
     document.querySelectorAll("[data-format]").forEach(b => b.addEventListener("click", () => setFormat(b.dataset.format)));
     document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => setPage(+b.dataset.page)));
+    document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", () => setEvent(b.dataset.event)));
     document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
     $("#exitDisplay").addEventListener("click", () => setMode("edit"));
     $("#printBtn").addEventListener("click", () => printPoster(false));
@@ -735,6 +798,8 @@
   setMode(state.mode);
   setFormat(state.format);
   setPage(state.page);
+  detectEvents();
+  if (state.event !== "none") setEvent(state.event);   // reflect ?event= on first paint
   const timeout = ms => new Promise(ok => setTimeout(ok, ms));
   Promise.race([loadTopImage(), timeout(4000)]).then(() => loadData());
   loadToranim();
