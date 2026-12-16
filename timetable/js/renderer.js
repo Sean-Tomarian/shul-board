@@ -19,6 +19,18 @@ TT.Renderer = (function () {
       W: 1055, H: 1876,
       panel: { L: 26, R: 1029, T: 318, B: 1852 },
       contentTop: 212, fs: 1.2, rowMax: 96, rowMin: 34
+    },
+    // compact variants for the event poster (few rows) — shorter board, less dead space.
+    // `css` keeps the same stylesheet rules as the base format.
+    "a4-event": {
+      W: 1055, H: 1140,
+      panel: { L: 62, R: 993, T: 346, B: 1108 },
+      contentTop: 238, fs: 1, rowMax: 54, rowMin: 26, css: "a4"
+    },
+    "whatsapp-event": {
+      W: 1055, H: 1300,
+      panel: { L: 26, R: 1029, T: 318, B: 1276 },
+      contentTop: 212, fs: 1.2, rowMax: 96, rowMin: 34, css: "whatsapp"
     }
   };
 
@@ -290,8 +302,9 @@ TT.Renderer = (function () {
     const p = f.panel;
     const printZoom = Math.min(793.7 / f.W, 1122.5 / f.H).toFixed(4);
 
+    const cssName = f.css || (formatName in FORMATS ? formatName : "a4");
     container.innerHTML = `
-<div class="poster fmt-${formatName in FORMATS ? formatName : "a4"}" style="width:${f.W}px;height:${f.H}px;--fs:${f.fs};--row-h:${f.rowMax}px;--print-zoom:${printZoom}">
+<div class="poster fmt-${cssName}" style="width:${f.W}px;height:${f.H}px;--fs:${f.fs};--row-h:${f.rowMax}px;--print-zoom:${printZoom}">
   ${backgroundSvg(model, f)}
   <div class="p-content" style="top:${f.contentTop}px;bottom:${f.H - p.B + 18}px;left:${p.L}px;right:${f.W - p.R}px">
     <header class="p-header${hasLogo ? " has-logo" : ""}">
