@@ -248,7 +248,7 @@
     }
     const rm = TT.EventPoster.renderModel(ev, SHUL_CONFIG, state.overrides.map, state.topImage);
     state.eventRm = rm;
-    Renderer.render(host, rm, state.format);
+    Renderer.render(host, rm, activeFormat());
     msg.hidden = true;
     fitPoster();
     document.title = "לוח אירוע · " + rm.eventName;
@@ -590,11 +590,14 @@
     fitPoster();
   }
 
+  /** actual format name rendered: event mode uses the compact "<fmt>-event" variant */
+  function activeFormat() { return state.event !== "none" ? state.format + "-event" : state.format; }
+
   function fitPoster() {
     const stage = $("#stage"), frame = $("#posterFrame"), host = $("#posterHost");
     if (!stage || !host.firstElementChild) return;
     const pad = state.mode === "display" ? 24 : 32;
-    const size = Renderer.size(state.format);
+    const size = Renderer.size(activeFormat());
     const s = Math.min((stage.clientWidth - pad * 2) / size.width, (stage.clientHeight - pad * 2) / size.height);
     host.style.transform = `scale(${Math.max(0.1, s)})`;
     frame.style.width = size.width * s + "px";
@@ -727,7 +730,7 @@
       const node = document.querySelector("#posterHost .poster");
       if (!node || !window.htmlToImage) throw new Error("html-to-image not loaded");
       await document.fonts.ready;
-      const size = Renderer.size("whatsapp");
+      const size = Renderer.size(activeFormat());   // event mode exports the compact whatsapp-event size
       const opts = { width: size.width, height: size.height, pixelRatio: 1080 / size.width,
                      fontEmbedCSS: await embeddedFontCss() };
       await window.htmlToImage.toPng(node, opts);           // first pass warms up fonts/images
