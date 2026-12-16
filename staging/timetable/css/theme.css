@@ -1,0 +1,44 @@
+/* =====================================================================
+   THEME — colors and fonts for the timetable poster.
+   Change these tokens to restyle the whole design.
+   (Fonts are loaded in index.html from Google Fonts.)
+   ===================================================================== */
+:root {
+  /* Typography */
+  --font-display: "Frank Ruhl Libre", "David Libre", "Times New Roman", serif;  /* Shul name, headings */
+  --font-body:    "Frank Ruhl Libre", "David Libre", "Times New Roman", serif;  /* schedule labels */
+  --font-times:   "Cormorant Garamond", "Frank Ruhl Libre", Georgia, serif;     /* the gold times */
+  --font-ui:      "Assistant", "Segoe UI", Arial, sans-serif;                  /* editor only */
+
+  /* Ink */
+  --navy:        #10284a;
+  --navy-light:  #1d3c66;
+  --ink-soft:    #4a5468;
+
+  /* Gold */
+  --gold:        #b88a3b;
+  --gold-light:  #e6c88a;
+  --gold-deep:   #7d5719;
+  --gold-text:   #4a2c05;   /* times + small gold texts — deep bronze, ~11.5:1 contrast on the board */
+
+  /* Cream board */
+  --panel:       #f8f3ea;
+  --row-rule:    rgba(150, 112, 56, .55);   /* lines between rows */
+
+  /* Room */
+  --wall-top:          #f2ece2;
+  --wall-bottom:       #e7ddcd;
+  --wainscot:          #d9cfc1;
+  --marble-floor-top:  #e9e3d9;
+  --marble-floor-bottom:#f1ece4;
+  --window-frame:      #0c0e12;
+
+  /* Aron Kodesh */
+  --walnut-dark:  #33200f;
+  --walnut:       #4f3119;
+  --walnut-light: #6a4426;
+  --lattice-bg:   #eadfc6;
+  --lattice-line: #a07c43;
+  --plaque:       #efe9de;
+  --plaque-ink:   #2d2a26;
+}

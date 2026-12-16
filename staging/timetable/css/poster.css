@@ -1,0 +1,317 @@
+/* =====================================================================
+   POSTER — layout of the timetable itself.
+   Size per format is set by renderer.js (A4 1055×1491, WhatsApp 1055×1876).
+   --fs    : text scale of the format (1 = A4, 1.2 = WhatsApp)
+   --row-h : row height, shrunk automatically until everything fits
+   Colors / fonts come from theme.css.
+   ===================================================================== */
+.poster {
+  position: relative;
+  overflow: hidden;
+  direction: rtl;
+  background: var(--wall-top);
+  color: var(--navy);
+  font-family: var(--font-body);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.p-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.p-plaque-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 29px;
+  fill: var(--plaque-ink);
+  text-anchor: middle;
+  direction: rtl;
+}
+
+/* the board's content flows top → bottom inside the panel */
+.p-content { position: absolute; display: flex; flex-direction: column; }
+
+/* ---------- header ---------- */
+.p-header { position: relative; text-align: center; padding: 0 40px; flex: none; }
+.p-name {
+  margin: 0;
+  display: flex; flex-direction: column; align-items: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 72px;
+  line-height: .96;
+  letter-spacing: .5px;
+  color: var(--navy);
+}
+.p-name span { display: block; max-width: 520px; white-space: nowrap; overflow: hidden; }
+.p-flourish { display: block; width: 330px; height: 36px; margin: 4px auto 0; }
+.p-flourish .orn { fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; }
+.p-flourish .fill { fill: var(--gold); stroke: none; }
+.p-flourish.small { width: 250px; height: 28px; margin: 0 auto 0; }
+/* title row: [כניסת שבת] [Parasha + date] [צאת שבת] */
+.p-title-row {
+  display: grid;
+  grid-template-columns: calc(190px * var(--fs)) minmax(0, 1fr) calc(190px * var(--fs));
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding-bottom: 4px;
+}
+.p-title-block { min-width: 0; }
+.p-title {
+  margin: 0 auto;
+  max-width: 100%;
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(46px * var(--fs));
+  line-height: 1.15;
+  color: var(--navy);
+}
+.p-mevarchin {
+  margin-top: 1px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(23px * var(--fs));
+  color: var(--gold-text);
+  letter-spacing: .4px;
+}
+.p-date {
+  margin-top: 2px;
+  font-size: calc(21px * var(--fs));
+  font-weight: 600;
+  color: var(--gold-text);
+  letter-spacing: .3px;
+}
+.p-logo {
+  position: absolute;
+  top: 118px; right: 10px;
+  width: 104px; height: 128px;
+  object-fit: contain;
+}
+.p-header.has-logo .p-title { max-width: 520px; }
+
+/* ---------- time blocks beside the title (כניסת שבת | צאת שבת) ---------- */
+.p-hl-col { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.p-hl-tile { display: flex; flex-direction: column; align-items: center; line-height: 1.05; white-space: nowrap; }
+.p-hl-tile .p-time { font-size: calc(50px * var(--fs)); }
+.p-hl-label { font-size: calc(25px * var(--fs)); font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+.p-hl-extra { font-size: calc(21px * var(--fs)); font-weight: 600; color: var(--gold-text); margin-top: 3px; }
+.p-hl-extra span { font-family: var(--font-ui); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- list sections ---------- */
+.p-body {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  padding-top: 6px;
+}
+.p-section { flex: none; }
+.p-section + .p-section { margin-top: calc(var(--row-h) * .12); }
+.p-badge-row {
+  position: relative;
+  height: calc(52px * var(--fs));
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 58px;
+}
+.p-badge-row::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  height: 1.6px; margin-top: -.8px;
+  background: linear-gradient(90deg, transparent, var(--gold) 5%, var(--gold-light) 50%, var(--gold) 95%, transparent);
+}
+.p-badge { position: relative; width: calc(268px * var(--fs)); height: calc(44px * var(--fs)); }
+.p-badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.p-badge span {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  height: 100%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(31px * var(--fs));
+  color: #f7efdc;
+  letter-spacing: 1px;
+}
+.p-rows { margin: 2px 55px 0 90px; }
+.fmt-whatsapp .p-rows { margin: 2px 44px 0 48px; }
+.p-row {
+  display: flex; align-items: center; gap: calc(var(--row-h) * .5);
+  min-height: var(--row-h);
+  border-bottom: 1.5px solid var(--row-rule);
+}
+.p-row:last-child { border-bottom: 0; }
+.p-row.has-note { padding: calc(var(--row-h) * .06) 0; }
+/* extra line on top: keep the time on the same line as the main label */
+.p-row.note-above { align-items: last baseline; padding: calc(var(--row-h) * .08) 0; }
+.p-row.note-above .p-label-wrap { gap: calc(var(--row-h) * .12); }
+.p-label-top { gap: .45em; }
+.p-note-inline { white-space: nowrap; }
+/* day sub-heading inside a section ("יום א׳" on the shiurim page) */
+.p-subhead {
+  display: flex; align-items: center; gap: .5em;
+  height: calc(var(--row-h) * .68);
+  padding-top: calc(var(--row-h) * .1);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--row-h) * .5);
+  color: var(--gold-text);
+}
+.p-subhead::after {
+  content: ""; flex: 1 1 auto; height: 1.4px;
+  background: linear-gradient(90deg, transparent, var(--gold) 70%);
+}
+.p-row:has(+ .p-subhead) { border-bottom: 0; }
+
+/* a time given in words ("אחרי ערבית") on the same line: the time slot widens to fit it */
+.poster .p-row .p-time.p-time-words {
+  flex: 0 0 auto;
+  flex-basis: auto;
+  min-width: calc(var(--row-h) * 1.9);
+  font-family: var(--font-body);
+  font-size: calc(var(--row-h) * .5);
+  font-weight: 700;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: right;
+  font-variant-numeric: normal;
+}
+.poster.fmt-whatsapp .p-row .p-time.p-time-words { font-size: calc(var(--row-h) * .54); flex-basis: auto; }
+
+/* a time given in words ("אחרי ערבית"): its own line above the shiur's name */
+.p-when {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: calc(var(--row-h) * .5);
+  line-height: 1.15;
+  color: var(--gold-text);
+  white-space: nowrap; overflow: hidden;
+}
+.fmt-whatsapp .p-when { font-size: calc(var(--row-h) * .56); }
+.p-row.has-when { padding: calc(var(--row-h) * .1) 0; }
+
+/* (older layout) a time given in words inside the time column */
+.p-row .p-time.p-time-text {
+  font-family: var(--font-body);
+  font-size: calc(var(--row-h) * .42);
+  line-height: 1.05;
+  white-space: normal;
+  direction: rtl;
+  text-align: right;
+  font-variant-numeric: normal;
+}
+.fmt-whatsapp .p-row .p-time.p-time-text { font-size: calc(var(--row-h) * .44); }
+
+/* "(תורנים: …)" on the label's line: bronze, a bit larger than the note lines */
+.p-inline { font-size: calc(var(--row-h) * .52); font-weight: 600; color: var(--gold-text); white-space: nowrap; flex: none; }  /* never squeezed: fit() shrinks its text instead */
+.fmt-whatsapp .p-inline { font-size: calc(var(--row-h) * .58); }
+.p-label-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.p-label-line { display: flex; align-items: baseline; gap: .35em; min-width: 0; white-space: nowrap; }
+.p-label-line .p-label { flex: none; }
+/* second item on a line ("· מנחה 17:57"): same size as the main label and time */
+.p-also { font-size: calc(var(--row-h) * .66); font-weight: 600; color: var(--navy); white-space: nowrap; line-height: 1.15; }
+/* its time looks exactly like the row times */
+.p-row .p-also .p-time { flex: none; font-size: calc(var(--row-h) * .8); }
+.p-also-sep { color: var(--gold); margin-inline-end: .35em; }
+.p-label-wrap.inline { flex-direction: row; align-items: baseline; gap: .5em; white-space: nowrap; }
+.p-label-wrap.inline .p-label { flex: none; }
+.p-label-wrap.inline .p-note { font-size: calc(var(--row-h) * .52); font-weight: 600; min-width: 0; overflow: hidden; }
+.p-row .p-label { font-size: calc(var(--row-h) * .66); font-weight: 600; line-height: 1.15; }
+.p-note {
+  font-size: calc(var(--row-h) * .5);
+  font-weight: 500;
+  color: var(--gold-text);
+  line-height: 1.25;
+}
+.p-row-noteonly { padding: 4px 0; padding-inline-start: calc(var(--row-h) * 2.45); }
+
+/* shared: times & labels (mixed RTL/LTR safe) */
+.p-time {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-times);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--gold-text);
+  white-space: nowrap;
+}
+.p-row .p-time {
+  flex: 0 0 calc(var(--row-h) * 1.95);
+  text-align: right;
+  font-size: calc(var(--row-h) * .8);
+}
+.p-label {
+  min-width: 0;
+  white-space: nowrap; overflow: hidden;
+  color: var(--navy);
+  unicode-bidi: isolate;
+}
+
+/* ---------- footer ---------- */
+.p-footer { flex: none; text-align: center; padding-top: 6px; }
+
+/* small footnote above the blessing (page 2) */
+.p-disclaimer {
+  flex: none;
+  margin: calc(10px * var(--fs)) 60px 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: calc(22px * var(--fs));
+  color: var(--gold-text);
+}
+.fmt-whatsapp .p-disclaimer { font-size: 30px; }
+
+/* free-text announcement, framed, just above the blessing */
+.p-announce {
+  flex: none;
+  margin: calc(10px * var(--fs)) 70px 0;
+  padding: calc(10px * var(--fs)) calc(22px * var(--fs));
+  border: 1.6px solid var(--gold);
+  border-radius: 10px;
+  background: rgba(255, 252, 245, .65);
+  text-align: center;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: calc(27px * var(--fs));
+  line-height: 1.3;
+  color: var(--navy);
+  unicode-bidi: plaintext;
+}
+.fmt-whatsapp .p-announce { margin: 12px 48px 0; font-size: 38px; }
+.p-blessing {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: calc(50px * var(--fs));
+  line-height: 1.05;
+  color: var(--navy);
+}
+.p-footline { margin-top: 4px; font-size: calc(23px * var(--fs)); font-weight: 500; color: var(--navy); }
+
+/* ---------- weekday info lines (very end of the board) ---------- */
+.p-info {
+  flex: none;
+  margin: 8px 70px 0;
+  padding-top: 6px;
+  border-top: 1.4px solid var(--gold);
+  text-align: center;
+}
+.p-info-title { font-family: var(--font-display); font-weight: 700; font-size: calc(26px * var(--fs)); color: var(--navy); margin-bottom: 2px; }
+.p-info-row {
+  white-space: nowrap; overflow: hidden;
+  font-size: calc(24px * var(--fs));
+  line-height: 1.35;
+}
+.p-info-label { font-weight: 700; color: var(--navy); margin-inline-end: 8px; }
+.p-info-row .p-time { font-size: 1.15em; }
+.p-info-text { color: var(--gold-text); font-weight: 600; }
+
+/* WhatsApp: the small texts are read on a phone — make them larger */
+.fmt-whatsapp .p-date      { font-size: 31px; }
+.fmt-whatsapp .p-hl-label  { font-size: 34px; }
+.fmt-whatsapp .p-hl-extra  { font-size: 30px; }
+.fmt-whatsapp .p-hl-tile .p-time { font-size: 66px; }
+.fmt-whatsapp .p-footline  { font-size: 31px; }
+.fmt-whatsapp .p-note      { font-size: calc(var(--row-h) * .5); }
+.fmt-whatsapp .p-row .p-label { font-size: calc(var(--row-h) * .7); }
+.fmt-whatsapp .p-row .p-time  { font-size: calc(var(--row-h) * .86); flex-basis: calc(var(--row-h) * 1.9); }
+.fmt-whatsapp .p-also          { font-size: calc(var(--row-h) * .7); }
+.fmt-whatsapp .p-row .p-also .p-time { font-size: calc(var(--row-h) * .86); }
+
+.fmt-whatsapp .p-hl-tile .p-time { font-size: 76px; }
+.fmt-whatsapp .p-hl-label  { font-size: 36px; }
+.fmt-whatsapp .p-title-row { grid-template-columns: 230px minmax(0, 1fr) 230px; }
