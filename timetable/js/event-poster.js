@@ -58,12 +58,18 @@ TT.EventPoster = (function () {
   /* ---------- rows ---------- */
   function fastRows(ev, ov) {
     const z = zmanimFor(ev.date), rows = [];
-    if (ev.isTishaBav) { const prev = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate() - 1);
+    // Start of fast — manual override (Overrides "תחילת הצום") wins, else engine.
+    const startOv = ov("תחילת הצום");
+    if (startOv) rows.push({ label: "תחילת הצום", time: startOv });
+    else if (ev.isTishaBav) { const prev = new Date(ev.date.getFullYear(), ev.date.getMonth(), ev.date.getDate() - 1);
       rows.push({ label: "תחילת הצום (שקיעה)", time: fmtMs(zmanimFor(prev).shkia) }); }
     else rows.push({ label: "תחילת הצום (עלות השחר)", time: fmtMs(z.alos) });
     const shacharit = ov("שחרית צום") || ov("שחרית א׳–ה׳"); if (shacharit) rows.push({ label: "שחרית", time: shacharit });
     const mincha = ov("מנחה צום"); if (mincha) rows.push({ label: "מנחה", time: mincha });
-    rows.push({ label: "סיום הצום (צאת הכוכבים)", time: fmtMs(z.tzeis) });
+    // End of fast — manual override (Overrides "סיום הצום") wins, else engine.
+    const endOv = ov("סיום הצום");
+    rows.push(endOv ? { label: "סיום הצום", time: endOv }
+                    : { label: "סיום הצום (צאת הכוכבים)", time: fmtMs(z.tzeis) });
     return rows.filter(r => r.time);
   }
   function chagRows(ev, ov) {
