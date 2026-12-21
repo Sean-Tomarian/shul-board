@@ -120,8 +120,17 @@ TT.ComputedProvider = (function () {
           row[7] = toHM(minchaShab);
           row[6] = toHM(minchaShab - 60);       // שיעור שבת
         }
-        if (dow === 4) {                         // Thursday
-          row[12] = toHM(mround5(shkiaM - 15)); // מנחה יום חול
+        if (dow === 4) {                         // Thursday row holds the week's מנחה יום חול.
+          // Peg it to the EARLIEST sunset of the Sun–Thu week (min over the five days) so
+          // Mincha is before every day's sunset, whether sunsets lengthen or shorten.
+          let best = null;
+          for (let k = 4; k >= 0; k--) {          // Sunday … Thursday
+            const dd = new Date(d); dd.setDate(dd.getDate() - k);
+            const zz = YZmanim.zmanim(dd, SHUL);
+            const sm = zz ? minOf(zz.shkia) : null;
+            if (sm != null) { const v = mround5(sm - 15); if (best == null || v < best) best = v; }
+          }
+          if (best != null) row[12] = toHM(best); // מנחה יום חול
         }
       }
       rows.push(row);
