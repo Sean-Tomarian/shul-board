@@ -605,8 +605,13 @@ const CONFIG = {
     let v=er[want]; if(v===undefined){ const k=Object.keys(er).find(x=>x.endsWith(want)); v=k?er[k]:undefined; }
     const t=cleanTime(v); return (t&&!/^0{1,2}:00/.test(t))?t:""; }
   // Weekday Mincha — same source as the printable timetable: the Everyday "מנחה יום חול"
-  // column, which holds one value per week on that week's Thursday row.
-  function weekdayMincha(now){ return everydayCol(EVERYDAY?EVERYDAY.get(isoOf(nextDow(now,4))):null,"מנחה יום חול"); }
+  // column, taking the EARLIEST sunset of the Sun–Thu week (min over the five days).
+  function weekdayMincha(now){ if(!EVERYDAY) return "";
+    const thu=nextDow(now,4); let best=null;
+    for(let i=0;i<5;i++){ const d=new Date(thu); d.setDate(d.getDate()-4+i);   // ראשון … חמישי
+      const v=everydayCol(EVERYDAY.get(isoOf(d)),"מנחה יום חול"); const mm=v.match(/^(\d{1,2}):(\d{2})/);
+      if(mm){ const t=+mm[1]*60+ +mm[2]; if(best==null||t<best) best=t; } }
+    return best==null?"":String(Math.floor(best/60)).padStart(2,"0")+":"+String(best%60).padStart(2,"0"); }
   // Weekday prayers — all sheet-driven, no hardcoded times:
   //   שחרית → Overrides "שחרית א׳–ה׳"
   //   מנחה/ערבית → Overrides "מנחה וערבית א׳–ה׳" if the gabbai set it, else the Everyday weekday-Mincha
