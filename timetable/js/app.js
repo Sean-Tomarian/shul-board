@@ -132,6 +132,8 @@
         minchaShabbat: offOf("מנחה יום שבת — דקות לפני סעודה שלישית", 25),
         shiur:         offOf("שיעור שבת — דקות לפני מנחה יום שבת", 60),
       };
+      // If the computed luach already built with default offsets (overrides lost the boot race), rebuild now.
+      if (state.schedule) { loadData(); }
       if (el) el.textContent = (res.fromCache ? "לשונית Overrides: עותק שמור" : "לשונית Overrides: מקור אחיד עם לוח הטלוויזיה") + " · " + m.size + " שורות";
     } catch (err) {
       console.error(err);
