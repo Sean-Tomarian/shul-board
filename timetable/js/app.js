@@ -117,21 +117,9 @@
     try {
       const res = await SheetProvider.load(Object.assign({}, SHEET_CONFIG,
         { sheetName: OVERRIDES_CONFIG.sheetName, headerRows: 1, cacheKey: OVERRIDES_CONFIG.cacheKey, csvUrl: OVERRIDES_CONFIG.csvUrl || "" }));
-      const m = new Map(), mc = new Map();
-      res.rows.slice(1).forEach(r => { const label = (r[0] || "").trim(); if (!label) return;
-        m.set(normLabel(label), r[1] !== undefined ? r[1] : "");
-        mc.set(normLabel(label), r[2] !== undefined ? r[2] : ""); });   // column C = gabbai's manual override
-      state.overrides = { map: m.size ? m : null, mapC: m.size ? mc : null, status: res.fromCache ? "cached" : "ok" };
-      // Calculation offsets (minutes before the named base) → shared with ComputedProvider via TT.OFFSETS.
-      const offOf = (label, def) => { const raw = m.get(normLabel(label)); const n = parseInt(String(raw == null ? "" : raw).replace(/[^\d-]/g, ""), 10); return isFinite(n) ? n : def; };
-      TT.OFFSETS = {
-        minchaWeekday: offOf("מנחה יום חול — דקות לפני השקיעה", 15),
-        candle:        offOf("הדלקת נרות — דקות לפני השקיעה", 20),
-        shir:          offOf("שיר השירים — דקות לפני הדלקת נרות", 15),
-        seuda:         offOf("סעודה שלישית — דקות לפני צאת שבת", 50),
-        minchaShabbat: offOf("מנחה יום שבת — דקות לפני סעודה שלישית", 25),
-        shiur:         offOf("שיעור שבת — דקות לפני מנחה יום שבת", 60),
-      };
+      const m = new Map();
+      res.rows.slice(1).forEach(r => { const label = (r[0] || "").trim(); if (label) m.set(normLabel(label), r[1] !== undefined ? r[1] : ""); });
+      state.overrides = { map: m.size ? m : null, status: res.fromCache ? "cached" : "ok" };
       if (el) el.textContent = (res.fromCache ? "לשונית Overrides: עותק שמור" : "לשונית Overrides: מקור אחיד עם לוח הטלוויזיה") + " · " + m.size + " שורות";
     } catch (err) {
       console.error(err);
@@ -158,23 +146,17 @@
   function sheetOverridesFor(date) {
     const cfg = OVERRIDES_CONFIG;
     if (!cfg || !cfg.enabled || !state.overrides.map || date !== comingShabbat()) return {};
-    // Astronomical Shabbat times are engine-computed defaults (same logic as the TV board). For these
-    // the Overrides tab applies ONLY the gabbai's manual column-C value — never the formula column-B,
-    // which duplicates the retired Everyday luach. Fixed/manual rows still read column B.
-    const engine = new Set(["שיר השירים","הדלקת נרות","שיעור שבת","מנחה יום שבת","סעודה שלישית","מוצאי שבת","ר\"ת","מנחה וערבית א׳–ה׳"].map(normLabel));
-    const getB = label => state.overrides.map.get(normLabel(label));
-    const getC = label => state.overrides.mapC ? state.overrides.mapC.get(normLabel(label)) : "";
+    const get = label => state.overrides.map.get(normLabel(label));
     const out = {};
     Object.keys(cfg.map || {}).forEach(label => {
-      const raw = engine.has(normLabel(label)) ? getC(label) : getB(label);
-      const v = Values.cleanTime(raw);                      // strips seconds; text passes through; null for empty/0/errors
-      if (v != null && v !== "") out[cfg.map[label]] = v;   // empty cell → keep the engine/default value
+      const v = Values.cleanTime(get(label));              // strips seconds; text passes through; null for empty/0/errors
+      if (v != null && v !== "") out[cfg.map[label]] = v;   // empty cell → keep the Everyday/default value
     });
     Object.keys(cfg.flags || {}).forEach(label => {
-      if (/^(true|כן|yes|1|v|✓)$/i.test(String(getB(label) || "").trim())) out[cfg.flags[label]] = "1";
+      if (/^(true|כן|yes|1|v|✓)$/i.test(String(get(label) || "").trim())) out[cfg.flags[label]] = "1";
     });
     Object.keys(cfg.styles || {}).forEach(label => {
-      const key = styleKeyFromValue(cfg.styles[label], getB(label));
+      const key = styleKeyFromValue(cfg.styles[label], get(label));
       if (key) out[cfg.styles[label]] = key;               // empty / unknown → keep the default style
     });
     return out;
@@ -822,11 +804,9 @@
   detectEvents();
   if (state.event !== "none") setEvent(state.event);   // reflect ?event= on first paint
   const timeout = ms => new Promise(ok => setTimeout(ok, ms));
-  // Overrides carries the calc offsets (TT.OFFSETS) the computed luach needs → load it before the first build.
-  Promise.race([loadOverridesTab(), timeout(4000)]).finally(() => {
-    Promise.race([loadTopImage(), timeout(4000)]).then(() => loadData());
-  });
+  Promise.race([loadTopImage(), timeout(4000)]).then(() => loadData());
   loadToranim();
   loadShiurim();
+  loadOverridesTab();
   loadChagTab();
 })();
