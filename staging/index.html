@@ -156,6 +156,12 @@
   .row .val{font-weight:800;font-variant-numeric:tabular-nums;font-size:calc(clamp(1.05rem,1.7vw,1.85rem)*var(--rs));color:var(--gold-bright);direction:ltr;}
   .card--ivory .row .val{color:#9a6b18;}
   .row--big .val{font-size:calc(clamp(1.2rem,2vw,2.1rem)*var(--rs));}
+  /* Weekday prayers screen: few rows — centre the title, and let fit-scale grow the
+     rows to fill the height (cap raised to 4x in fitActive) so they stay large but never clip */
+  #screen-prayers .card-head{position:relative;justify-content:center;}
+  #screen-prayers .card-title{text-align:center;font-size:clamp(2.2rem,4vw,4.4rem);}
+  #screen-prayers .card-icon{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);}
+  #screen-prayers .rows{justify-content:center;}
   /* highlighted row (הדלקת נרות / מוצאי שבת): gold band drawn BEHIND so text stays aligned */
   .row--hl{border-top-color:transparent!important;}
   .row--hl + .row{border-top-color:transparent!important;}
@@ -893,16 +899,17 @@ const CONFIG = {
       row.className="row"+(it.big?" row--big":"")+(it.hl?" row--hl":"")+(it.past?" past":"");
       row.innerHTML=`<span class="name">${it.name}${it.hint?`<span class="hint">${it.hint}</span>`:""}</span><span class="val">${it.val||""}</span>`;
       el.appendChild(row); }); }
-  function fitScale(el,v){ if(!el) return; el.style.setProperty(v,"1"); if(el.clientHeight===0) return;
+  function fitScale(el,v,max){ if(!el) return; max=max||2; el.style.setProperty(v,"1"); if(el.clientHeight===0) return;
     let rs=1,g=0;
     if(el.scrollHeight>el.clientHeight+1){           // overflows -> shrink to fit
       while(el.scrollHeight>el.clientHeight+1&&rs>0.4&&g<40){ rs-=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; }
     } else {                                          // room to spare -> grow to fill
-      while(el.scrollHeight<=el.clientHeight+1&&rs<2&&g<40){ rs+=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; }
+      while(el.scrollHeight<=el.clientHeight+1&&rs<max&&g<80){ rs+=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; }
       if(el.scrollHeight>el.clientHeight+1){ rs-=0.05; el.style.setProperty(v,rs.toFixed(2)); }  // back off overshoot
     } }
   function fitActive(){ const s=document.querySelector(".screen.active"); if(!s) return;
-    s.querySelectorAll(".rows").forEach(el=>fitScale(el,"--rs"));
+    const rowsMax=(s.id==="screen-prayers")?4:2;   // sparse weekday-prayers screen may grow larger to fill
+    s.querySelectorAll(".rows").forEach(el=>fitScale(el,"--rs",rowsMax));
     // Paired panels in one card-row share the smallest scale so both sides' fonts match.
     s.querySelectorAll(".card-row").forEach(cr=>{ const rows=[...cr.querySelectorAll(".rows")]; if(rows.length<2) return;
       const min=Math.min(...rows.map(el=>parseFloat(el.style.getPropertyValue("--rs"))||1));
