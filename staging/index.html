@@ -655,7 +655,7 @@ const CONFIG = {
   const ovC = label => OVER_C   ? cleanTime(OVER_C.get(normKey(label))||"")     : "";
   // Calculation offsets (minutes before the named base) — gabbai-editable in the Overrides
   // "— כיוונוני חישוב (דקות) —" section; blank cell → the built-in default.
-  function offMin(label,def){ if(!OVERRIDES) return def; const raw=OVERRIDES.get(normKey(label));
+  function offMin(label,def){ if(!OVER_C) return def; const raw=OVER_C.get(normKey(label));   // offset = gabbai's column-C minutes; blank → default
     const n=parseInt(String(raw==null?"":raw).replace(/[^\d-]/g,""),10); return isFinite(n)?n:def; }
   const OFF={
     minchaWeekday:()=>offMin("מנחה יום חול — דקות לפני השקיעה",15),
