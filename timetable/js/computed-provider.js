@@ -92,15 +92,12 @@ TT.ComputedProvider = (function () {
     const rows = [HEADERS.slice()];
     const hdf = new KZ.HebrewDateFormatter();
     hdf.setHebrewFormat(true);
-    // Calculation offsets (minutes before the named base), from the Overrides tab via TT.OFFSETS; else defaults.
-    const off = (k, d) => { const v = (window.TT && TT.OFFSETS) ? TT.OFFSETS[k] : undefined; return (typeof v === "number" && isFinite(v)) ? v : d; };
-    const shul = Object.assign({}, SHUL, { candleOffsetMin: off("candle", 20) });
     let cur = D.fromIso(startIso);
     const end = D.fromIso(endIso);
     while (cur <= end) {
       const d = new Date(cur);
       const dow = d.getDay();
-      const z = YZmanim.zmanim(d, shul);
+      const z = YZmanim.zmanim(d, SHUL);
       const jc = jcalFor(d);
       const row = new Array(HEADERS.length).fill("");
       row[0] = D.iso(d);                       // Date (ISO; normalizer parses it)
@@ -111,17 +108,17 @@ TT.ComputedProvider = (function () {
         const candleM = minOf(z.candle), shkiaM = minOf(z.shkia), motzM = minOf(z.motzaei);
         if (dow === 5) {                        // Friday
           row[4] = hhmm(z.candle);              // הדלקת נרות
-          row[5] = toHM(mround5(candleM - off("shir", 15))); // שיר השירים
+          row[5] = toHM(mround5(candleM - 15)); // שיר השירים
         }
         if (dow === 6) {                        // Shabbat
           row[9] = hhmm(z.motzaei);             // צאת שבת
           row[10] = hhmm(z.tzeis);              // צאת הכוכבים
           row[11] = hhmm(z.rt);                 // ר״ת
-          const seuda = mround5(motzM - off("seuda", 50));        // סעודה שלישית
-          const minchaShab = seuda - off("minchaShabbat", 25);    // מנחה יום שבת
+          const seuda = mround5(motzM - 50);    // סעודה שלישית
+          const minchaShab = seuda - 25;        // מנחה יום שבת
           row[8] = toHM(seuda);
           row[7] = toHM(minchaShab);
-          row[6] = toHM(minchaShab - off("shiur", 60));           // שיעור שבת
+          row[6] = toHM(minchaShab - 60);       // שיעור שבת
         }
         if (dow === 4) {                         // Thursday row holds the week's מנחה יום חול.
           // Peg it to the EARLIEST sunset of the Sun–Thu week (min over the five days) so
@@ -129,9 +126,9 @@ TT.ComputedProvider = (function () {
           let best = null;
           for (let k = 4; k >= 0; k--) {          // Sunday … Thursday
             const dd = new Date(d); dd.setDate(dd.getDate() - k);
-            const zz = YZmanim.zmanim(dd, shul);
+            const zz = YZmanim.zmanim(dd, SHUL);
             const sm = zz ? minOf(zz.shkia) : null;
-            if (sm != null) { const v = mround5(sm - off("minchaWeekday", 15)); if (best == null || v < best) best = v; }
+            if (sm != null) { const v = mround5(sm - 15); if (best == null || v < best) best = v; }
           }
           if (best != null) row[12] = toHM(best); // מנחה יום חול
         }
