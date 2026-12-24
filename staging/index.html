@@ -108,13 +108,14 @@
   .connect-wa .wa-body{flex:1;align-self:stretch;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:clamp(16px,3vh,40px);}
   .connect-wa .connect-qr{width:min(56vh,38vw);height:min(56vh,38vw);}
-  .connect-donate{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,34px);}
-  .donate-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(12px,1.4vw,24px);
-    flex:1;min-height:0;align-self:stretch;}
-  .donate-col{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  .connect-donate{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,3vh,40px);}
+  .donate-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(16px,1.8vw,32px);
+    align-items:start;flex:1;min-height:0;align-self:stretch;}
+  .donate-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
     gap:clamp(12px,2vh,26px);min-height:0;}
   .donate-head{font-family:var(--serif);font-weight:800;color:var(--gold-bright);
-    font-size:clamp(1.4rem,2.3vw,2.7rem);line-height:1.15;text-align:center;}
+    font-size:clamp(1.3rem,2.1vw,2.5rem);line-height:1.15;text-align:center;min-height:2.3em;
+    display:flex;align-items:center;justify-content:center;}
   .donate-col .connect-qr{width:100%;height:auto;aspect-ratio:1;}
   .bank-panel{align-self:stretch;background:linear-gradient(180deg,#f7f1e4,#efe4d0);color:#2a2440;
     border:1px solid var(--line-gold);border-radius:18px;
