@@ -1240,7 +1240,7 @@ const CONFIG = {
     let item, tries=0;
     do{ item=seq[rotIdx%seq.length]; rotIdx++; tries++; } while(!screenHasContent(item.screen)&&tries<seq.length);
     showScreen(item.screen);
-    clearTimeout(rotTimer); if(!DEBUG) rotTimer=setTimeout(rotate,Math.min(Number(item.sec)||20,2)*1000);   // dwell capped at 2s; debug: manual navigation only, no auto-advance
+    clearTimeout(rotTimer); if(!DEBUG) rotTimer=setTimeout(rotate,Math.min(Number(item.sec)||20,8)*1000);   // dwell capped at 8s; debug: manual navigation only, no auto-advance
   }
   // manual rotation (debug): step to the next/previous screen with content
   function manualStep(dir){
