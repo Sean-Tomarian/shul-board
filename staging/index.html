@@ -74,6 +74,7 @@
   .ribbon .tag{font-weight:700;background:rgba(245,239,226,.08);border:1px solid var(--line);padding:.2em .8em;border-radius:999px;font-size:clamp(.82rem,1.2vw,1.3rem);}
   .special-days{display:contents;}
   .ribbon .tag[hidden]{display:none;}
+  .ribbon[hidden]{display:none;}   /* banner shown only on Shabbat screens */
   .fast-note{margin-top:clamp(12px,1.6vh,22px);text-align:center;font-weight:800;color:var(--gold);
     background:var(--gold-soft);border:1px solid var(--line-gold);border-radius:16px;
     padding:.55em 1.1em;font-size:clamp(1.05rem,2vw,1.8rem);}
@@ -129,8 +130,9 @@
   /* rows list */
   .rows{--rs:1;display:flex;flex-direction:column;justify-content:flex-start;flex:1;gap:calc(clamp(1px,.4vh,6px)*var(--rs));min-height:0;overflow:hidden;}
   .row{display:flex;align-items:baseline;justify-content:space-between;gap:.8em;padding:calc(clamp(2px,.5vh,8px)*var(--rs)) 0;}
-  .row + .row{border-top:1px dotted var(--line);}
-  .card--ivory .row + .row{border-top-color:rgba(154,107,24,.22);}
+  .row + .row{border-top:1px solid rgba(217,164,65,.32);}
+  .panel--shabbat .row + .row{border-top-color:rgba(138,182,230,.34);}
+  .card--ivory .row + .row{border-top-color:rgba(154,107,24,.38);}
   .row .name{font-weight:500;font-size:calc(clamp(1rem,1.5vw,1.7rem)*var(--rs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .row .name .hint{color:var(--muted);font-size:.7em;margin-inline-start:.4em;}
   .card--ivory .row .name .hint{color:#7a6a48;}
@@ -1241,6 +1243,8 @@ const CONFIG = {
     (RENDER[name]||function(){})(now);
     Object.values(SCREEN_EL).forEach(id=>$(id).classList.remove("active"));
     const el=$(SCREEN_EL[name]); if(el) el.classList.add("active");
+    const ribbon=document.querySelector(".ribbon");   // parsha banner: Shabbat screens only
+    if(ribbon) ribbon.hidden=!(name==="shabbat"||name==="shiurimShabbat");
     if(DEBUG){ const d=$("dbgNow"); if(d) d.textContent=name; }
     requestAnimationFrame(()=>{ fitActive(); });
   }
