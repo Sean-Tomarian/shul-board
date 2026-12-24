@@ -640,16 +640,18 @@ const CONFIG = {
   }
 
   // ---- Overrides tab (single source for the Shabbat panel: label -> column-B value) ----
-  let OVERRIDES=null;  // Map normKey(label) -> value
+  let OVERRIDES=null, OVER_C=null;  // normKey(label) -> column B value / column C manual override
   function buildOverrides(rows){
-    if(!rows||!rows.length){ OVERRIDES=null; return; }
-    const m=new Map();
+    if(!rows||!rows.length){ OVERRIDES=null; OVER_C=null; return; }
+    const m=new Map(), c=new Map();
     rows.forEach(r=>{ const label=(r[0]||"").trim();
       if(!label || /^—.*—$/.test(label)) return;        // skip section dividers
-      m.set(normKey(label), r[1]!==undefined?r[1]:""); });
-    OVERRIDES=m.size?m:null;
+      m.set(normKey(label), r[1]!==undefined?r[1]:"");
+      c.set(normKey(label), r[2]!==undefined?r[2]:""); });
+    OVERRIDES=m.size?m:null; OVER_C=m.size?c:null;
   }
-  const ov = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
+  const ov  = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
+  const ovC = label => OVER_C   ? cleanTime(OVER_C.get(normKey(label))||"")     : "";
 
   // ---- Chag (Yom Tov) — detected from the calendar; tefila times from the Overrides "— חג —" section;
   //      candle-lighting & tzet computed luach-style (sunset ∓ offset), overridable in Overrides. No Chag tab. ----
@@ -952,19 +954,26 @@ const CONFIG = {
     const evDate=ev?ev.date:nextDow(now,6);
     const row=ev?ev.row:null;
 
-    // single source of truth: the Overrides tab (column B). Only non-empty rows show.
+    // Shabbat panel: astronomical times computed by the engine (same logic as the Siddur app),
+    // with the gabbai's manual Overrides column-C value winning when set. Fixed/manual rows use column B.
     if(OVERRIDES){
       const evName=(row&&row.name)?row.name:"";
-      const mk=(label,big)=>{ const v=ov(label); return v?{name:label,val:v,big:!!big}:null; };
-      const erev=[mk("מנחה גדולה ער\"ש"),mk("מנחה וקבלת שבת"),mk("שיר השירים"),mk("הדלקת נרות",true),mk("שקיעה")].filter(Boolean);
+      const friEng=new Date(evDate.getFullYear(),evDate.getMonth(),evDate.getDate()-1);
+      const friRow=EVERYDAY?EVERYDAY.get(isoOf(friEng)):null;
+      const satRow=EVERYDAY?EVERYDAY.get(isoOf(evDate)):null;
+      const eng=(rw,nm)=> rw?everydayCol(rw,nm):"";
+      const mk =(label,big)=>{ const v=ov(label); return v?{name:label,val:v,big:!!big}:null; };                     // fixed/manual (col B)
+      const mkE=(label,rw,nm,big)=>{ const v=ovC(label)||eng(rw,nm); return v?{name:label,val:v,big:!!big}:null; };  // engine, col-C override wins
+      const motzVal=ovC("מוצאי שבת")||eng(satRow,"צאת שבת");
+      const erev=[mk("מנחה גדולה ער\"ש"),mkE("מנחה וקבלת שבת",friRow,"הדלקת נרות"),mkE("שיר השירים",friRow,"שיר השירים"),mkE("הדלקת נרות",friRow,"הדלקת נרות",true),mkE("שקיעה",friRow,"שקיעה")].filter(Boolean);
       const morning=[mk("שחרית"),mk("קידוש קהילתי")].filter(Boolean);
-      const afternoon=[mk("שיעור שבת"),mk("מנחה יום שבת"),mk("סעודה שלישית"),mk("מוצאי שבת",true),mk('ר"ת')].filter(Boolean);
+      const afternoon=[mkE("שיעור שבת",satRow,"שיעור שבת"),mkE("מנחה יום שבת",satRow,"מנחה יום שבת"),mkE("סעודה שלישית",satRow,"סעודה שלישית"),mkE("מוצאי שבת",satRow,"צאת שבת",true),mkE('ר"ת',satRow,"ר״ת")].filter(Boolean);
       // ברכת הלבנה: auto-detected for this Motzaei Shabbat (manual Overrides flag can still force it on).
-      const klOn = birkatHalevana(evDate, ov("מוצאי שבת")) || /^(true|כן|yes|1|v|✓)$/i.test(ov('ברכת הלבנה במוצ"ש'));
+      const klOn = birkatHalevana(evDate, motzVal) || /^(true|כן|yes|1|v|✓)$/i.test(ov('ברכת הלבנה במוצ"ש'));
       if(klOn){ const mz=afternoon.find(r=>r.name==="מוצאי שבת"); if(mz) mz.name='מוצאי שבת + ברכת הלבנה'; }
       const addName=(OVERRIDES.get(normKey("תוספת — שם"))||"").trim();
       if(addName) afternoon.push({name:addName,val:ov("תוספת — זמן")});
-      return {isShabbat,name:evName,erev,morning,afternoon,candle:ov("הדלקת נרות"),motzaei:ov("מוצאי שבת")};
+      return {isShabbat,name:evName,erev,morning,afternoon,candle:(ovC("הדלקת נרות")||eng(friRow,"הדלקת נרות")),motzaei:motzVal};
     }
 
     const eve=new Date(evDate.getFullYear(),evDate.getMonth(),evDate.getDate()-1);
