@@ -815,7 +815,13 @@ const CONFIG = {
       row.innerHTML=`<span class="name">${it.name}${it.hint?`<span class="hint">${it.hint}</span>`:""}</span><span class="val">${it.val||""}</span>`;
       el.appendChild(row); }); }
   function fitScale(el,v){ if(!el) return; el.style.setProperty(v,"1"); if(el.clientHeight===0) return;
-    let rs=1,g=0; while(el.scrollHeight>el.clientHeight+1&&rs>0.4&&g<28){ rs-=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; } }
+    let rs=1,g=0;
+    if(el.scrollHeight>el.clientHeight+1){           // overflows -> shrink to fit
+      while(el.scrollHeight>el.clientHeight+1&&rs>0.4&&g<40){ rs-=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; }
+    } else {                                          // room to spare -> grow to fill
+      while(el.scrollHeight<=el.clientHeight+1&&rs<2&&g<40){ rs+=0.05; el.style.setProperty(v,rs.toFixed(2)); g++; }
+      if(el.scrollHeight>el.clientHeight+1){ rs-=0.05; el.style.setProperty(v,rs.toFixed(2)); }  // back off overshoot
+    } }
   function fitActive(){ const s=document.querySelector(".screen.active"); if(!s) return;
     s.querySelectorAll(".rows").forEach(el=>fitScale(el,"--rs"));
     s.querySelectorAll(".dvar").forEach(el=>fitScale(el,"--ds"));
