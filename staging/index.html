@@ -47,8 +47,8 @@
     padding-bottom:clamp(8px,1.2vh,16px); border-bottom:1px solid var(--line);
   }
   .brand{display:flex;align-items:center;gap:clamp(8px,1vw,16px);}
-  .brand-logo{height:clamp(44px,5.5vw,80px);width:auto;flex:none;border-radius:12px;background:#fff;padding:clamp(3px,.5vw,6px);}
-  .shul-name{font-family:var(--serif);font-weight:900;font-size:clamp(1.3rem,2.7vw,2.9rem);line-height:1.05;}
+  .brand-logo{height:clamp(64px,7.2vw,116px);width:auto;flex:none;border-radius:14px;background:#fff;padding:clamp(4px,.6vw,8px);}
+  .shul-name{font-family:var(--serif);font-weight:900;font-size:clamp(1.35rem,2.7vw,3rem);line-height:1.08;}
   .shul-sub{color:var(--muted);font-weight:500;font-size:clamp(.72rem,1vw,1.05rem);margin-top:.25em;}
   .center{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);}
   .clock-wrap{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.5vw,24px);}
@@ -140,6 +140,16 @@
   .row .val{font-weight:800;font-variant-numeric:tabular-nums;font-size:calc(clamp(1.05rem,1.7vw,1.85rem)*var(--rs));color:var(--gold-bright);direction:ltr;}
   .card--ivory .row .val{color:#9a6b18;}
   .row--big .val{font-size:calc(clamp(1.2rem,2vw,2.1rem)*var(--rs));}
+  /* highlighted row (e.g. הדלקת נרות): gold band + gold text */
+  .row--hl{background:linear-gradient(90deg,rgba(217,164,65,.30),rgba(217,164,65,.08));
+    border-radius:12px;padding-inline:clamp(8px,1vw,16px);border-top-color:transparent!important;}
+  .row--hl + .row{border-top-color:transparent!important;}
+  .row--hl .name,.row--hl .val,.panel--shabbat .row--hl .name,.panel--shabbat .row--hl .val{color:var(--gold-bright);}
+  /* per-panel sub-header pill (ערב שבת ושחרית / שבת אחה"צ ומוצ"ש) */
+  .card-sub{align-self:center;font-family:var(--serif);font-weight:800;color:var(--gold);
+    font-size:clamp(1rem,1.6vw,1.8rem);background:var(--gold-soft);border:1px solid var(--line-gold);
+    border-radius:999px;padding:.22em 1.1em;margin-bottom:clamp(6px,1vh,14px);flex:none;}
+  .panel--shabbat .card-sub{color:var(--shabbat);background:var(--shabbat-soft);border-color:rgba(138,182,230,.4);}
   .row.past{opacity:.4;}
   /* ===== Shiurim bento screens (חול / שבת) ===== */
   #screen-shiurim-weekday{--acc:var(--gold-bright);--acc-soft:var(--gold-soft);--acc-line:var(--line-gold);}
@@ -373,11 +383,11 @@ const CONFIG = {
     <section class="screen panel--shabbat" id="screen-shabbat">
       <div class="panel-head">
         <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span>
-        <span class="card-title">תפילות שבת</span>
+        <span class="card-title">זמני שבת</span>
       </div>
       <div class="card-row">
-        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsA"></div></div>
-        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsB"></div></div>
+        <div class="card panel--shabbat"><div class="card-sub">ערב שבת ושחרית</div><div class="rows" id="shabbatRowsA"></div></div>
+        <div class="card panel--shabbat"><div class="card-sub">שבת אחה״צ ומוצ״ש</div><div class="rows" id="shabbatRowsB"></div></div>
       </div>
     </section>
 
@@ -509,7 +519,7 @@ const CONFIG = {
   let CLOCK_OFFSET_MS=0;
   function nowClock(){ return new Date(Date.now()+CLOCK_OFFSET_MS); }
 
-  $("shulName").textContent = CONFIG.shulName;
+  $("shulName").innerHTML = String(CONFIG.shulName).replace(/\s+(ניצוץ)/, "<br>$1");  // wrap before ניצוץ הקדושה
   $("shulSub").textContent  = CONFIG.shulSub;
   document.documentElement.style.setProperty("--overscan", (Number(CONFIG.overscanPercent)||0)+"%");
 
@@ -848,7 +858,7 @@ const CONFIG = {
   function renderRows(el,items){ if(!el) return; el.innerHTML="";
     (items||[]).filter(it=>it&&(it.val||it.val==="")).forEach(it=>{
       const row=document.createElement("div");
-      row.className="row"+(it.big?" row--big":"")+(it.past?" past":"");
+      row.className="row"+(it.big?" row--big":"")+(it.hl?" row--hl":"")+(it.past?" past":"");
       row.innerHTML=`<span class="name">${it.name}${it.hint?`<span class="hint">${it.hint}</span>`:""}</span><span class="val">${it.val||""}</span>`;
       el.appendChild(row); }); }
   function fitScale(el,v){ if(!el) return; el.style.setProperty(v,"1"); if(el.clientHeight===0) return;
@@ -1045,7 +1055,8 @@ const CONFIG = {
   function renderShabbat(now){
     const d=shabbatData(now);
     const active=(now.getDay()===6);
-    renderRows($("shabbatRowsA"), markPast([...d.erev,...d.morning],now,active));
+    const aRows=[...d.erev,...d.morning]; aRows.forEach(it=>{ if(it&&it.name==="הדלקת נרות") it.hl=true; });
+    renderRows($("shabbatRowsA"), markPast(aRows,now,active));
     renderRows($("shabbatRowsB"), markPast([...d.afternoon],now,active));
   }
 
