@@ -38,6 +38,7 @@
     padding:clamp(14px,2.2vh,30px) clamp(16px,2.2vw,40px);
     overflow:hidden;
   }
+  .board.no-ribbon{ grid-template-rows:auto 1fr; }   /* ribbon hidden → stage keeps the 1fr track */
 
   /* ---------------- Header ---------------- */
   header{
@@ -74,6 +75,7 @@
   .ribbon .tag{font-weight:700;background:rgba(245,239,226,.08);border:1px solid var(--line);padding:.2em .8em;border-radius:999px;font-size:clamp(.82rem,1.2vw,1.3rem);}
   .special-days{display:contents;}
   .ribbon .tag[hidden]{display:none;}
+  .ribbon[hidden]{display:none;}   /* banner shown only on Shabbat screens */
   .fast-note{margin-top:clamp(12px,1.6vh,22px);text-align:center;font-weight:800;color:var(--gold);
     background:var(--gold-soft);border:1px solid var(--line-gold);border-radius:16px;
     padding:.55em 1.1em;font-size:clamp(1.05rem,2vw,1.8rem);}
@@ -114,8 +116,11 @@
   .card-head{display:flex;align-items:center;justify-content:space-between;gap:.6em;
     padding-bottom:clamp(6px,1vh,14px);margin-bottom:clamp(6px,1vh,12px);border-bottom:2px solid var(--line-gold);}
   .card-title{font-family:var(--serif);font-weight:900;font-size:clamp(1.15rem,2vw,2rem);color:var(--gold);}
-  .zmanim-head{display:flex;align-items:center;justify-content:center;gap:.6em;flex:none;
+  .panel-head{display:flex;align-items:center;justify-content:center;gap:.5em;flex:none;
     padding-bottom:clamp(6px,1vh,14px);border-bottom:2px solid var(--line-gold);}
+  .panel-head .card-title{font-size:clamp(1.7rem,3vw,3.2rem);}
+  .panel-head .card-icon{width:clamp(40px,3.8vw,60px);height:clamp(40px,3.8vw,60px);}
+  .panel--shabbat .panel-head{border-bottom-color:rgba(138,182,230,.4);}
   .card--ivory .card-title{color:#9a6b18;}
   .card-note{color:var(--muted);font-weight:500;font-size:clamp(.7rem,.95vw,1rem);}
   .card-icon{flex:none;display:grid;place-items:center;width:clamp(32px,3.2vw,50px);height:clamp(32px,3.2vw,50px);
@@ -126,8 +131,9 @@
   /* rows list */
   .rows{--rs:1;display:flex;flex-direction:column;justify-content:flex-start;flex:1;gap:calc(clamp(1px,.4vh,6px)*var(--rs));min-height:0;overflow:hidden;}
   .row{display:flex;align-items:baseline;justify-content:space-between;gap:.8em;padding:calc(clamp(2px,.5vh,8px)*var(--rs)) 0;}
-  .row + .row{border-top:1px dotted var(--line);}
-  .card--ivory .row + .row{border-top-color:rgba(154,107,24,.22);}
+  .row + .row{border-top:1px solid rgba(217,164,65,.32);}
+  .panel--shabbat .row + .row{border-top-color:rgba(138,182,230,.34);}
+  .card--ivory .row + .row{border-top-color:rgba(154,107,24,.38);}
   .row .name{font-weight:500;font-size:calc(clamp(1rem,1.5vw,1.7rem)*var(--rs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .row .name .hint{color:var(--muted);font-size:.7em;margin-inline-start:.4em;}
   .card--ivory .row .name .hint{color:#7a6a48;}
@@ -365,19 +371,19 @@ const CONFIG = {
 
     <!-- ===== Screen 1b: SHABBAT PRAYER TIMES (2 panels) ===== -->
     <section class="screen panel--shabbat" id="screen-shabbat">
+      <div class="panel-head">
+        <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span>
+        <span class="card-title">תפילות שבת</span>
+      </div>
       <div class="card-row">
-        <div class="card panel--shabbat"><div class="card-head"><span class="card-title">תפילות שבת</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div>
-          <div class="rows" id="shabbatRowsA"></div></div>
-        <div class="card panel--shabbat"><div class="card-head"><span class="card-title">המשך</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div>
-          <div class="rows" id="shabbatRowsB"></div></div>
+        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsA"></div></div>
+        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsB"></div></div>
       </div>
     </section>
 
     <!-- ===== Screen 2: DAILY ZMANIM ===== -->
     <section class="screen" id="screen-zmanim">
-      <div class="zmanim-head">
+      <div class="panel-head">
         <span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2.5V4.8"/><path d="M12 19.2V21.5"/><path d="M2.5 12H4.8"/><path d="M19.2 12H21.5"/><path d="M5.2 5.2 6.8 6.8"/><path d="M17.2 17.2 18.8 18.8"/><path d="M18.8 5.2 17.2 6.8"/><path d="M6.8 17.2 5.2 18.8"/></g></svg></span>
         <span class="card-title">זמני היום</span>
       </div>
@@ -855,6 +861,10 @@ const CONFIG = {
     } }
   function fitActive(){ const s=document.querySelector(".screen.active"); if(!s) return;
     s.querySelectorAll(".rows").forEach(el=>fitScale(el,"--rs"));
+    // Paired panels in one card-row share the smallest scale so both sides' fonts match.
+    s.querySelectorAll(".card-row").forEach(cr=>{ const rows=[...cr.querySelectorAll(".rows")]; if(rows.length<2) return;
+      const min=Math.min(...rows.map(el=>parseFloat(el.style.getPropertyValue("--rs"))||1));
+      rows.forEach(el=>el.style.setProperty("--rs",min.toFixed(2))); });
     s.querySelectorAll(".dvar").forEach(el=>fitScale(el,"--ds"));
     s.querySelectorAll(".sh-wrap").forEach(el=>fitScale(el,"--shs")); }
 
@@ -1234,6 +1244,9 @@ const CONFIG = {
     (RENDER[name]||function(){})(now);
     Object.values(SCREEN_EL).forEach(id=>$(id).classList.remove("active"));
     const el=$(SCREEN_EL[name]); if(el) el.classList.add("active");
+    const ribbon=document.querySelector(".ribbon");   // parsha banner: Shabbat screens only
+    if(ribbon){ ribbon.hidden=!(name==="shabbat"||name==="shiurimShabbat");
+      document.querySelector(".board")?.classList.toggle("no-ribbon",ribbon.hidden); }
     if(DEBUG){ const d=$("dbgNow"); if(d) d.textContent=name; }
     requestAnimationFrame(()=>{ fitActive(); });
   }
