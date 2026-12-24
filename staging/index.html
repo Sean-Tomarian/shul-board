@@ -114,8 +114,11 @@
   .card-head{display:flex;align-items:center;justify-content:space-between;gap:.6em;
     padding-bottom:clamp(6px,1vh,14px);margin-bottom:clamp(6px,1vh,12px);border-bottom:2px solid var(--line-gold);}
   .card-title{font-family:var(--serif);font-weight:900;font-size:clamp(1.15rem,2vw,2rem);color:var(--gold);}
-  .zmanim-head{display:flex;align-items:center;justify-content:center;gap:.6em;flex:none;
+  .panel-head{display:flex;align-items:center;justify-content:center;gap:.5em;flex:none;
     padding-bottom:clamp(6px,1vh,14px);border-bottom:2px solid var(--line-gold);}
+  .panel-head .card-title{font-size:clamp(1.7rem,3vw,3.2rem);}
+  .panel-head .card-icon{width:clamp(40px,3.8vw,60px);height:clamp(40px,3.8vw,60px);}
+  .panel--shabbat .panel-head{border-bottom-color:rgba(138,182,230,.4);}
   .card--ivory .card-title{color:#9a6b18;}
   .card-note{color:var(--muted);font-weight:500;font-size:clamp(.7rem,.95vw,1rem);}
   .card-icon{flex:none;display:grid;place-items:center;width:clamp(32px,3.2vw,50px);height:clamp(32px,3.2vw,50px);
@@ -365,19 +368,19 @@ const CONFIG = {
 
     <!-- ===== Screen 1b: SHABBAT PRAYER TIMES (2 panels) ===== -->
     <section class="screen panel--shabbat" id="screen-shabbat">
+      <div class="panel-head">
+        <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span>
+        <span class="card-title">תפילות שבת</span>
+      </div>
       <div class="card-row">
-        <div class="card panel--shabbat"><div class="card-head"><span class="card-title">תפילות שבת</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div>
-          <div class="rows" id="shabbatRowsA"></div></div>
-        <div class="card panel--shabbat"><div class="card-head"><span class="card-title">המשך</span>
-          <span class="card-icon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10.5V19M15 10.5V19"/><path d="M6.5 19h11"/><path d="M9 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/><path d="M15 6.3c1.3 1.1 1.3 2.9 0 4-1.3-1.1-1.3-2.9 0-4Z" fill="currentColor" stroke="none"/></g></svg></span></div>
-          <div class="rows" id="shabbatRowsB"></div></div>
+        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsA"></div></div>
+        <div class="card panel--shabbat"><div class="rows" id="shabbatRowsB"></div></div>
       </div>
     </section>
 
     <!-- ===== Screen 2: DAILY ZMANIM ===== -->
     <section class="screen" id="screen-zmanim">
-      <div class="zmanim-head">
+      <div class="panel-head">
         <span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2.5V4.8"/><path d="M12 19.2V21.5"/><path d="M2.5 12H4.8"/><path d="M19.2 12H21.5"/><path d="M5.2 5.2 6.8 6.8"/><path d="M17.2 17.2 18.8 18.8"/><path d="M18.8 5.2 17.2 6.8"/><path d="M6.8 17.2 5.2 18.8"/></g></svg></span>
         <span class="card-title">זמני היום</span>
       </div>
@@ -855,6 +858,10 @@ const CONFIG = {
     } }
   function fitActive(){ const s=document.querySelector(".screen.active"); if(!s) return;
     s.querySelectorAll(".rows").forEach(el=>fitScale(el,"--rs"));
+    // Paired panels in one card-row share the smallest scale so both sides' fonts match.
+    s.querySelectorAll(".card-row").forEach(cr=>{ const rows=[...cr.querySelectorAll(".rows")]; if(rows.length<2) return;
+      const min=Math.min(...rows.map(el=>parseFloat(el.style.getPropertyValue("--rs"))||1));
+      rows.forEach(el=>el.style.setProperty("--rs",min.toFixed(2))); });
     s.querySelectorAll(".dvar").forEach(el=>fitScale(el,"--ds"));
     s.querySelectorAll(".sh-wrap").forEach(el=>fitScale(el,"--shs")); }
 
