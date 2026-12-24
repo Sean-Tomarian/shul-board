@@ -130,7 +130,7 @@
 
   /* rows list */
   .rows{--rs:1;display:flex;flex-direction:column;justify-content:flex-start;flex:1;gap:calc(clamp(1px,.4vh,6px)*var(--rs));min-height:0;overflow:hidden;}
-  .row{display:flex;align-items:baseline;justify-content:space-between;gap:.8em;padding:calc(clamp(2px,.5vh,8px)*var(--rs)) 0;}
+  .row{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:.8em;padding:calc(clamp(2px,.5vh,8px)*var(--rs)) 0;}
   .row + .row{border-top:1px solid rgba(217,164,65,.32);}
   .panel--shabbat .row + .row{border-top-color:rgba(138,182,230,.34);}
   .card--ivory .row + .row{border-top-color:rgba(154,107,24,.38);}
@@ -140,16 +140,18 @@
   .row .val{font-weight:800;font-variant-numeric:tabular-nums;font-size:calc(clamp(1.05rem,1.7vw,1.85rem)*var(--rs));color:var(--gold-bright);direction:ltr;}
   .card--ivory .row .val{color:#9a6b18;}
   .row--big .val{font-size:calc(clamp(1.2rem,2vw,2.1rem)*var(--rs));}
-  /* highlighted row (e.g. הדלקת נרות): gold band + gold text */
-  .row--hl{background:linear-gradient(90deg,rgba(217,164,65,.30),rgba(217,164,65,.08));
-    border-radius:12px;padding-inline:clamp(8px,1vw,16px);border-top-color:transparent!important;}
+  /* highlighted row (הדלקת נרות / מוצאי שבת): gold band drawn BEHIND so text stays aligned */
+  .row--hl{border-top-color:transparent!important;}
   .row--hl + .row{border-top-color:transparent!important;}
-  .row--hl .name,.row--hl .val,.panel--shabbat .row--hl .name,.panel--shabbat .row--hl .val{color:var(--gold-bright);}
-  /* per-panel sub-header pill (ערב שבת ושחרית / שבת אחה"צ ומוצ"ש) */
-  .card-sub{align-self:center;font-family:var(--serif);font-weight:800;color:var(--gold);
-    font-size:clamp(1rem,1.6vw,1.8rem);background:var(--gold-soft);border:1px solid var(--line-gold);
-    border-radius:999px;padding:.22em 1.1em;margin-bottom:clamp(6px,1vh,14px);flex:none;}
-  .panel--shabbat .card-sub{color:var(--shabbat);background:var(--shabbat-soft);border-color:rgba(138,182,230,.4);}
+  .row--hl::before{content:"";position:absolute;inset:0;z-index:0;border-radius:12px;
+    background:linear-gradient(90deg,rgba(217,164,65,.34),rgba(217,164,65,.10));}
+  .row--hl .name,.row--hl .val{position:relative;z-index:1;}
+  .row--hl .name,.row--hl .val,.panel--shabbat .row--hl .name,.panel--shabbat .row--hl .val{color:var(--gold-bright)!important;}
+  /* per-panel sub-header pill — gold highlight to match the rows */
+  .card-sub{align-self:center;font-family:var(--serif);font-weight:800;color:var(--gold-bright);
+    font-size:clamp(1rem,1.6vw,1.8rem);background:linear-gradient(90deg,rgba(217,164,65,.28),rgba(217,164,65,.10));
+    border:1px solid var(--line-gold);border-radius:999px;padding:.22em 1.1em;margin-bottom:clamp(6px,1vh,14px);flex:none;}
+  .panel--shabbat .card-sub{color:var(--gold-bright);}
   .row.past{opacity:.4;}
   /* ===== Shiurim bento screens (חול / שבת) ===== */
   #screen-shiurim-weekday{--acc:var(--gold-bright);--acc-soft:var(--gold-soft);--acc-line:var(--line-gold);}
