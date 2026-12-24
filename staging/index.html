@@ -38,6 +38,7 @@
     padding:clamp(14px,2.2vh,30px) clamp(16px,2.2vw,40px);
     overflow:hidden;
   }
+  .board.no-ribbon{ grid-template-rows:auto 1fr; }   /* ribbon hidden → stage keeps the 1fr track */
 
   /* ---------------- Header ---------------- */
   header{
@@ -1244,7 +1245,8 @@ const CONFIG = {
     Object.values(SCREEN_EL).forEach(id=>$(id).classList.remove("active"));
     const el=$(SCREEN_EL[name]); if(el) el.classList.add("active");
     const ribbon=document.querySelector(".ribbon");   // parsha banner: Shabbat screens only
-    if(ribbon) ribbon.hidden=!(name==="shabbat"||name==="shiurimShabbat");
+    if(ribbon){ ribbon.hidden=!(name==="shabbat"||name==="shiurimShabbat");
+      document.querySelector(".board")?.classList.toggle("no-ribbon",ribbon.hidden); }
     if(DEBUG){ const d=$("dbgNow"); if(d) d.textContent=name; }
     requestAnimationFrame(()=>{ fitActive(); });
   }
