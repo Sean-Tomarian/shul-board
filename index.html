@@ -581,7 +581,7 @@ const CONFIG = {
   function computeEverydayRows(){
     if(!window.YZmanim) return null;
     const cfg={ lat:CONFIG.latitude, lng:CONFIG.longitude, elevation:CONFIG.elevation,
-      timeZone:CONFIG.timeZone, useElevation:true, candleOffsetMin:Number(CONFIG.candleOffsetMinutes)||20 };
+      timeZone:CONFIG.timeZone, useElevation:true, candleOffsetMin:OFF.candle() };
     const HEADER=["Date","Hebrew Date","יום","הדלקת נרות","Parasha/Holiday","זריחה","עלות השחר",
       "טלית ותפילין","ק״ש מג״א","ק״ש גר״א","תפילה מג״א","תפילה גר״א","חצות היום","מנחה גדולה",
       "מנחה קטנה","פלג המנחה","שקיעה","צאת שבת","צאת הכוכבים","ר״ת","מנחה יום חול","שיעור שבת",
@@ -602,9 +602,10 @@ const CONFIG = {
         r[12]=fmtTime(z.chatzot); r[13]=fmtTime(z.minchaGedola); r[14]=fmtTime(z.minchaKetana); r[15]=fmtTime(z.plag);
         r[16]=fmtTime(z.shkia); r[17]=fmtTime(z.motzaei); r[18]=fmtTime(z.tzeis); r[19]=fmtTime(z.rt);
         const shkiaM=mins(z.shkia), motzM=mins(z.motzaei), candleM=mins(z.candle);
-        if(shkiaM!=null) r[20]=toHM(mr5(shkiaM-15));                                 // מנחה יום חול
-        if(motzM!=null){ const seuda=mr5(motzM-50); r[23]=toHM(seuda); r[22]=toHM(seuda-25); r[21]=toHM(seuda-85); } // סעודה/מנחה שבת/שיעור
-        if(candleM!=null) r[24]=toHM(mr5(candleM-15));                               // שיר השירים
+        if(shkiaM!=null) r[20]=toHM(mr5(shkiaM-OFF.minchaWeekday()));                 // מנחה יום חול
+        if(motzM!=null){ const seuda=mr5(motzM-OFF.seuda()); const minchaShab=seuda-OFF.minchaShabbat();
+          r[23]=toHM(seuda); r[22]=toHM(minchaShab); r[21]=toHM(minchaShab-OFF.shiur()); } // סעודה/מנחה שבת/שיעור
+        if(candleM!=null) r[24]=toHM(mr5(candleM-OFF.shir()));                         // שיר השירים
       }
       rows.push(r);
     }
@@ -652,6 +653,18 @@ const CONFIG = {
   }
   const ov  = label => OVERRIDES ? cleanTime(OVERRIDES.get(normKey(label))||"") : "";
   const ovC = label => OVER_C   ? cleanTime(OVER_C.get(normKey(label))||"")     : "";
+  // Calculation offsets (minutes before the named base) — gabbai-editable in the Overrides
+  // "— כיוונוני חישוב (דקות) —" section; blank cell → the built-in default.
+  function offMin(label,def){ if(!OVERRIDES) return def; const raw=OVERRIDES.get(normKey(label));
+    const n=parseInt(String(raw==null?"":raw).replace(/[^\d-]/g,""),10); return isFinite(n)?n:def; }
+  const OFF={
+    minchaWeekday:()=>offMin("מנחה יום חול — דקות לפני השקיעה",15),
+    candle:()=>offMin("הדלקת נרות — דקות לפני השקיעה",20),
+    shir:()=>offMin("שיר השירים — דקות לפני הדלקת נרות",15),
+    seuda:()=>offMin("סעודה שלישית — דקות לפני צאת שבת",50),
+    minchaShabbat:()=>offMin("מנחה יום שבת — דקות לפני סעודה שלישית",25),
+    shiur:()=>offMin("שיעור שבת — דקות לפני מנחה יום שבת",60),
+  };
 
   // ---- Chag (Yom Tov) — detected from the calendar; tefila times from the Overrides "— חג —" section;
   //      candle-lighting & tzet computed luach-style (sunset ∓ offset), overridable in Overrides. No Chag tab. ----
@@ -700,9 +713,9 @@ const CONFIG = {
       fetchRows(CONFIG.mazalTovSheetUrl), fetchRows(CONFIG.everydaySheetUrl),
       fetchRows(CONFIG.overridesSheetUrl),
     ]);
-    if(CONFIG.useComputedLuach && window.YZmanim) buildEveryday(computeEverydayRows());  // computed luach
+    buildOverrides(ovr); // Shabbat panel + chag/fast overrides (also holds the calc offsets)
+    if(CONFIG.useComputedLuach && window.YZmanim) buildEveryday(computeEverydayRows());  // computed luach (reads OFF.*)
     else buildEveryday(ed);   // per-day luach (Everyday tab)
-    buildOverrides(ovr); // Shabbat panel + chag/fast overrides
     // times
     if(t){ const m=new Map();
       t.slice(1).forEach(r=>{ const k=hebNorm(r[2]); if(!k) return;
