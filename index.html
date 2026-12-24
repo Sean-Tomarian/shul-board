@@ -1055,9 +1055,11 @@ const CONFIG = {
   function renderShabbat(now){
     const d=shabbatData(now);
     const active=(now.getDay()===6);
-    const aRows=[...d.erev,...d.morning]; aRows.forEach(it=>{ if(it&&it.name==="הדלקת נרות") it.hl=true; });
+    const HL=new Set(["הדלקת נרות","מוצאי שבת"]);
+    const aRows=[...d.erev,...d.morning], bRows=[...d.afternoon];
+    [...aRows,...bRows].forEach(it=>{ if(it&&HL.has(it.name)) it.hl=true; });
     renderRows($("shabbatRowsA"), markPast(aRows,now,active));
-    renderRows($("shabbatRowsB"), markPast([...d.afternoon],now,active));
+    renderRows($("shabbatRowsB"), markPast(bRows,now,active));
   }
 
   // Screen 2 — daily zmanim.
